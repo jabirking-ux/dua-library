@@ -1952,6 +1952,8 @@ impl DuaLibraryApp {
 
             ui.add_space(12.0);
             self.render_keyboard_shortcuts_card(ui, pal);
+            ui.add_space(12.0);
+            self.render_about_diagnostics_card(ui, pal);
                     },
                 );
             });
@@ -2237,5 +2239,110 @@ impl DuaLibraryApp {
                 ui.add_space(4.0);
             }
         });
+    }
+
+    fn render_about_diagnostics_card(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        let total_duas = self.duas.len();
+        let total_cats = self.categories.len();
+        let total_tags = self.tags.len();
+        let total_imgs: usize = self
+            .duas
+            .iter()
+            .map(|d| {
+                d.dua_section.images.len()
+                    + d.meaning_section.images.len()
+                    + d.benefits_section.images.len()
+            })
+            .sum();
+        let data_dir_str = self.data_dir.display().to_string();
+        let version = env!("CARGO_PKG_VERSION");
+
+        Self::render_reader_section_card(ui, pal, "About & Diagnostics", |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(format!("Dua Library v{version}"))
+                        .size(14.0)
+                        .strong()
+                        .color(pal.text),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Copy Diagnostics").clicked() {
+                        let diag = format!(
+                            "Dua Library v{version}\nData Dir: {data_dir_str}\nDuas: {total_duas}\nCategories: {total_cats}\nTags: {total_tags}\nImages: {total_imgs}"
+                        );
+                        ui.ctx().copy_text(diag);
+                        self.set_status("Diagnostics copied to clipboard", false);
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            for (k, v) in [
+                ("Data Directory", data_dir_str.as_str()),
+                ("Total Duas", &total_duas.to_string()),
+                ("Categories", &total_cats.to_string()),
+                ("Tags", &total_tags.to_string()),
+                ("Attached Images", &total_imgs.to_string()),
+            ] {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!("{k}:"))
+                            .size(12.5)
+                            .strong()
+                            .color(pal.text_muted),
+                    );
+                    ui.label(RichText::new(v).size(12.5).color(pal.text));
+                });
+            }
+        });
+    }
+
+    #[allow(dead_code)]
+    fn render_reader_navigation_footer(&mut self, ui: &mut egui::Ui, pal: &Palette, current_id: &str) {
+        if self.duas.len() <= 1 {
+            return;
+        }
+        let pos = self.duas.iter().position(|d| d.id == current_id);
+        let Some(idx) = pos else {
+            return;
+        };
+        let prev_id = if idx > 0 {
+            Some(self.duas[idx - 1].id.clone())
+        } else {
+            None
+        };
+        let next_id = if idx + 1 < self.duas.len() {
+            Some(self.duas[idx + 1].id.clone())
+        } else {
+            None
+        };
+
+        ui.add_space(16.0);
+        crate::glassloom::glass_surface(
+            ui,
+            pal.is_dark,
+            crate::glassloom::GlassStrength::Clear,
+            12.0,
+            Margin::symmetric(16.0, 10.0),
+            |ui| {
+                ui.horizontal(|ui| {
+                    if let Some(pid) = prev_id {
+                        if ui.button("← Previous Dua").clicked() {
+                            self.open_reader(&pid);
+                        }
+                    } else {
+                        ui.add_enabled(false, egui::Button::new("← Previous Dua"));
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if let Some(nid) = next_id {
+                            if ui.button("Next Dua →").clicked() {
+                                self.open_reader(&nid);
+                            }
+                        } else {
+                            ui.add_enabled(false, egui::Button::new("Next Dua →"));
+                        }
+                    });
+                });
+            },
+        );
     }
 }
