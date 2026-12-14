@@ -620,9 +620,14 @@ impl eframe::App for DuaLibraryApp {
         let is_mobile = cfg!(target_os = "android") || ctx.screen_rect().width() < 680.0;
         let is_dark_bg = pal.bg.r() < 128;
         let rail_bg = if is_dark_bg {
-            Color32::from_rgb(18, 24, 22)
+            Color32::from_rgb(22, 27, 25)
         } else {
-            Color32::from_rgb(248, 249, 248)
+            Color32::from_rgb(245, 247, 246)
+        };
+        let rail_text = if is_dark_bg {
+            Color32::WHITE
+        } else {
+            Color32::from_rgb(17, 24, 21)
         };
         if is_mobile {
             egui::TopBottomPanel::bottom("mobile_nav")
@@ -665,7 +670,7 @@ impl eframe::App for DuaLibraryApp {
             .resizable(false)
             .frame(
                 egui::Frame::none()
-                    .fill(Color32::TRANSPARENT)
+                    .fill(rail_bg)
                     .stroke(Stroke::NONE)
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
