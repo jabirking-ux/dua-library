@@ -1400,14 +1400,21 @@ impl DuaLibraryApp {
                 if ui.button("Check for Updates").clicked() {
                     match updater::check_for_updates(self.include_prerelease) {
                         Ok(info) if info.update_available => {
-                            self.set_status(
-                                format!(
-                                    "Update available: {} (current v{}). Opening GitHub...",
-                                    info.latest_version, info.current_version
-                                ),
-                                false,
-                            );
-                            updater::open_release_page(&info.release_url);
+                            if self.auto_install_updates {
+                                match updater::silent_update(self.include_prerelease) {
+                                    Ok(msg) => self.set_status(msg, false),
+                                    Err(e) => self.set_status(e, true),
+                                }
+                            } else {
+                                self.set_status(
+                                    format!(
+                                        "Update available: {} (current v{}). Opening GitHub...",
+                                        info.latest_version, info.current_version
+                                    ),
+                                    false,
+                                );
+                                updater::open_release_page(&info.release_url);
+                            }
                         }
                         Ok(_info) => {
                             self.set_status(
