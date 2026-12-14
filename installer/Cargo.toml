@@ -1,0 +1,5 @@
+[package]
+name = "dua-library-setup"
+version = "1.0.0"
+edition = "2021"
+description = "Instant Rust NSIS-style installer for Dua Library"

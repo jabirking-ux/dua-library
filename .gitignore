@@ -9,6 +9,7 @@ expo-env.d.ts
 android/
 ios/
 src-tauri/target/
+installer/target/
 *.jks
 *.p8
 *.p12
