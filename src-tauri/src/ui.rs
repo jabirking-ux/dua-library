@@ -369,7 +369,38 @@ impl DuaLibraryApp {
             .add_filter("Images", &["png", "jpg", "jpeg", "webp", "bmp", "gif"])
             .pick_files();
         #[cfg(target_os = "android")]
-        let picked_paths: Option<Vec<PathBuf>> = None;
+        let picked_paths: Option<Vec<PathBuf>> = {
+            let import_dir = self.data_dir.join("import_images");
+            let _ = std::fs::create_dir_all(&import_dir);
+            let mut found = Vec::new();
+            if let Ok(entries) = std::fs::read_dir(&import_dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if p.is_file() {
+                        let ext = p
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .map(|e| e.to_lowercase())
+                            .unwrap_or_default();
+                        if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp") {
+                            found.push(p);
+                        }
+                    }
+                }
+            }
+            if found.is_empty() {
+                self.set_status(
+                    format!(
+                        "No images found in {}. Place .png/.jpg/.jpeg/.webp files there to import.",
+                        import_dir.display()
+                    ),
+                    true,
+                );
+                None
+            } else {
+                Some(found)
+            }
+        };
 
         if let Some(paths) = picked_paths
         {
@@ -385,8 +416,8 @@ impl DuaLibraryApp {
                 if let Some(path_str) = path.to_str() {
                     match storage::import_image_file(
                         &self.data_dir,
-                        &dua_id,
                         path_str,
+                        &dua_id,
                         section.clone(),
                         order,
                     ) {
@@ -580,12 +611,7 @@ fn non_empty(s: &str) -> Option<String> {
 }
 
 fn file_uri(path: &str) -> String {
-    let normalized = path.replace('\\', "/");
-    if normalized.starts_with("file://") {
-        normalized
-    } else {
-        format!("file:///{}", normalized.trim_start_matches('/'))
-    }
+    storage::to_egui_file_uri(path)
 }
 
 impl eframe::App for DuaLibraryApp {
@@ -630,28 +656,30 @@ impl eframe::App for DuaLibraryApp {
                     egui::Frame::none()
                         .fill(rail_bg)
                         .stroke(Stroke::new(1.0_f32, pal.border))
-                        .inner_margin(Margin::symmetric(8.0, 8.0)),
+                        .inner_margin(Margin::symmetric(10.0, 8.0)),
                 )
                 .show(ctx, |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        for (tab, label) in [
-                            (NavTab::Library, "Library"),
-                            (NavTab::Search, "Search"),
-                            (NavTab::Favorites, "Favorites"),
-                            (NavTab::Categories, "Tags"),
-                            (NavTab::Backup, "Backup"),
-                        ] {
+                    let tabs = [
+                        (NavTab::Library, "Library"),
+                        (NavTab::Search, "Search"),
+                        (NavTab::Favorites, "Favorites"),
+                        (NavTab::Categories, "Tags"),
+                        (NavTab::Backup, "Backup"),
+                    ];
+                    ui.columns(tabs.len(), |cols| {
+                        for (idx, (tab, label)) in tabs.into_iter().enumerate() {
                             let active = matches!(&self.view, ActiveView::Tab(t) if *t == tab);
                             let btn = egui::Button::new(
                                 RichText::new(label)
-                                    .size(12.5)
+                                    .size(12.0)
                                     .strong()
-                                    .color(if active { pal.accent_text } else { pal.text }),
+                                    .color(if active { pal.accent_text } else { pal.text_muted }),
                             )
-                            .fill(if active { pal.accent } else { pal.surface_alt })
+                            .fill(if active { pal.accent } else { Color32::TRANSPARENT })
                             .stroke(Stroke::NONE)
-                            .rounding(Rounding::same(12.0));
-                            if ui.add(btn).clicked() {
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(cols[idx].available_width(), 32.0));
+                            if cols[idx].add(btn).clicked() {
                                 self.last_tab = tab;
                                 self.view = ActiveView::Tab(tab);
                                 self.refresh_duas();
@@ -661,29 +689,47 @@ impl eframe::App for DuaLibraryApp {
                 });
         } else {
         egui::SidePanel::left("nav_rail")
-            .exact_width(220.0)
+            .exact_width(228.0)
             .resizable(false)
             .frame(
                 egui::Frame::none()
                     .fill(rail_bg)
-                    .stroke(Stroke::NONE)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
-                    ui.label(
-                        RichText::new("ID")
-                            .size(22.0)
-                            .strong()
-                            .color(pal.accent),
-                    );
-                    ui.add_space(2.0);
-                    ui.label(
-                        RichText::new("Islamic Duas")
-                            .size(12.5)
-                            .color(pal.text_muted),
-                    );
-                    ui.add_space(20.0);
+                    ui.horizontal(|ui| {
+                        egui::Frame::none()
+                            .fill(pal.accent)
+                            .rounding(Rounding::same(8.0))
+                            .inner_margin(Margin::symmetric(8.0, 4.0))
+                            .show(ui, |ui| {
+                                ui.label(
+                                    RichText::new("ID")
+                                        .size(15.0)
+                                        .strong()
+                                        .color(pal.accent_text),
+                                );
+                            });
+                        ui.add_space(6.0);
+                        ui.vertical(|ui| {
+                            ui.label(
+                                RichText::new("Islamic Duas")
+                                    .size(14.5)
+                                    .strong()
+                                    .color(pal.text),
+                            );
+                            ui.label(
+                                RichText::new("Personal Library")
+                                    .size(11.0)
+                                    .color(pal.text_muted),
+                            );
+                        });
+                    });
+                    ui.add_space(14.0);
+                    ui.separator();
+                    ui.add_space(14.0);
 
                     let render_nav_group =
                         |ui: &mut egui::Ui,
@@ -845,27 +891,35 @@ impl eframe::App for DuaLibraryApp {
         // Main content area
         }
 
+        let content_margin = if is_mobile {
+            Margin::symmetric(14.0, 14.0)
+        } else {
+            Margin::symmetric(26.0, 22.0)
+        };
+
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::none()
                     .fill(pal.bg)
-                    .inner_margin(Margin::same(22.0)),
+                    .inner_margin(content_margin),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let new_btn = egui::Button::new(
-                            RichText::new("+ New Dua")
-                                .size(12.5)
-                                .strong()
-                                .color(pal.accent_text),
-                        )
-                        .fill(pal.accent)
-                        .stroke(Stroke::NONE)
-                        .rounding(Rounding::same(12.0));
-                        if ui.add(new_btn).clicked() {
-                            self.editor = DuaEditorState::default();
-                            self.view = ActiveView::Editor(None);
+                        if is_mobile {
+                            let new_btn = egui::Button::new(
+                                RichText::new("+ New Dua")
+                                    .size(12.5)
+                                    .strong()
+                                    .color(pal.accent_text),
+                            )
+                            .fill(pal.accent)
+                            .stroke(Stroke::NONE)
+                            .rounding(Rounding::same(12.0));
+                            if ui.add(new_btn).clicked() {
+                                self.editor = DuaEditorState::default();
+                                self.view = ActiveView::Editor(None);
+                            }
                         }
                         let refresh_btn = egui::Button::new(
                             RichText::new("Refresh").size(12.5).color(pal.text),

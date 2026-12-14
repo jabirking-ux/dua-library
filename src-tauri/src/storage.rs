@@ -83,6 +83,16 @@ pub fn import_image_bytes(
     })
 }
 
+pub fn to_egui_file_uri(path: &str) -> String {
+    let trimmed = path.trim().trim_matches(|c| c == '"' || c == '\'');
+    let normalized = trimmed.replace('\\', "/");
+    if normalized.starts_with("file://") {
+        normalized
+    } else {
+        format!("file:///{}", normalized.trim_start_matches('/'))
+    }
+}
+
 pub fn import_image_file(
     app_data_dir: &Path,
     source_path: &str,
@@ -90,10 +100,15 @@ pub fn import_image_file(
     section: DuaSectionType,
     display_order: i64,
 ) -> Result<DuaImage, String> {
-    let src = Path::new(source_path);
-    if !src.exists() {
-        return Err(format!("Source image not found: {source_path}"));
-    }
+    let cleaned = source_path.trim().trim_matches(|c| c == '"' || c == '\'');
+    let raw_src = PathBuf::from(cleaned);
+    let src = if raw_src.exists() {
+        raw_src
+    } else if let Ok(canon) = fs::canonicalize(&raw_src) {
+        canon
+    } else {
+        return Err(format!("Source image not found: {cleaned}"));
+    };
 
     let ext = src
         .extension()
