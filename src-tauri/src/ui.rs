@@ -10,6 +10,7 @@ use eframe::egui::{self, Color32, Rounding, Margin, RichText, Stroke, Vec2};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -216,6 +217,7 @@ impl DuaLibraryApp {
             image_viewer: None,
             backup_preview: None,
             status_message: None,
+            update_rx: None,
         };
         app.refresh_all();
         app
@@ -458,7 +460,7 @@ impl DuaLibraryApp {
         }
     }
 
-    fn apply_theme(&self, ctx: &egui::Context) -> Palette {
+    fn apply_theme(&mut self, ctx: &egui::Context) -> Palette {
         let is_dark = match self.theme {
             ThemeMode::Light => false,
             ThemeMode::Dark => true,
@@ -549,6 +551,14 @@ fn file_uri(path: &str) -> String {
 
 impl eframe::App for DuaLibraryApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if let Some(rx) = &self.update_rx {
+            if let Ok((msg, is_err)) = rx.try_recv() {
+                self.set_status(msg, is_err);
+                self.update_rx = None;
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
         let pal = self.apply_theme(ctx);
 
         // Top navigation header
@@ -1181,12 +1191,14 @@ impl DuaLibraryApp {
         title: &str,
         add_contents: impl FnOnce(&mut egui::Ui),
     ) {
-        egui::Frame::none()
-            .fill(pal.surface)
-            .stroke(Stroke::new(1.0_f32, pal.border))
-            .rounding(Rounding::same(14.0))
-            .inner_margin(Margin::same(18.0))
-            .show(ui, |ui| {
+        let is_dark = ui.visuals().dark_mode;
+        crate::glassloom::glass_surface(
+            ui,
+            is_dark,
+            crate::glassloom::GlassStrength::Regular,
+            14.0,
+            Margin::same(18.0),
+            |ui| {
                 egui::Frame::none()
                     .fill(pal.accent_soft)
                     .rounding(Rounding::same(10.0))
@@ -1196,7 +1208,8 @@ impl DuaLibraryApp {
                     });
                 ui.add_space(12.0);
                 add_contents(ui);
-            });
+            },
+        );
     }
 
     fn render_image_gallery(
