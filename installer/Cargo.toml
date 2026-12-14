@@ -2,4 +2,13 @@
 name = "dua-library-setup"
 version = "1.0.0"
 edition = "2021"
-description = "Instant Rust NSIS-style installer for Dua Library"
+description = "Instant Rust NSIS-style GUI installer for Dua Library"
+
+[dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Controls",
+    "Win32_UI_WindowsAndMessaging",
+] }
