@@ -1,0 +1,1393 @@
+use crate::backup;
+use crate::db;
+use crate::models::{
+    BackupPreview, Category, Dua, DuaFilter, DuaImage, DuaImageSection, DuaMixedSection,
+    DuaReference, DuaSectionType, Tag,
+};
+use crate::storage;
+use eframe::egui::{self, Color32, Rounding, Margin, RichText, Stroke, Vec2};
+use rusqlite::Connection;
+use std::path::PathBuf;
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NavTab {
+    Library,
+    Search,
+    Favorites,
+    Categories,
+    Backup,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ThemeMode {
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SortOrder {
+    RecentlyUpdated,
+    RecentlyAdded,
+    Alphabetical,
+}
+
+impl SortOrder {
+    fn as_db_str(&self) -> &'static str {
+        match self {
+            SortOrder::RecentlyUpdated => "updated_desc",
+            SortOrder::RecentlyAdded => "created_desc",
+            SortOrder::Alphabetical => "title_asc",
+        }
+    }
+
+    fn label(&self) -> &'static str {
+        match self {
+            SortOrder::RecentlyUpdated => "Recently Updated",
+            SortOrder::RecentlyAdded => "Recently Added",
+            SortOrder::Alphabetical => "Alphabetical",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ActiveView {
+    Tab(NavTab),
+    Reader(String),
+    Editor(Option<String>),
+}
+
+struct Palette {
+    bg: Color32,
+    surface: Color32,
+    surface_alt: Color32,
+    text: Color32,
+    text_muted: Color32,
+    accent: Color32,
+    accent_text: Color32,
+    border: Color32,
+    danger: Color32,
+}
+
+impl Palette {
+    fn light() -> Self {
+        Self {
+            bg: Color32::from_rgb(0xF6, 0xF7, 0xF5),
+            surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            surface_alt: Color32::from_rgb(0xEE, 0xF1, 0xEE),
+            text: Color32::from_rgb(0x14, 0x1A, 0x18),
+            text_muted: Color32::from_rgb(0x5C, 0x69, 0x64),
+            accent: Color32::from_rgb(0x1F, 0x6E, 0x5C),
+            accent_text: Color32::WHITE,
+            border: Color32::from_rgb(0xDF, 0xE5, 0xE1),
+            danger: Color32::from_rgb(0xC6, 0x3A, 0x3A),
+        }
+    }
+
+    fn dark() -> Self {
+        Self {
+            bg: Color32::from_rgb(0x0B, 0x0F, 0x0E),
+            surface: Color32::from_rgb(0x14, 0x1A, 0x18),
+            surface_alt: Color32::from_rgb(0x1C, 0x24, 0x21),
+            text: Color32::from_rgb(0xF2, 0xF5, 0xF3),
+            text_muted: Color32::from_rgb(0x98, 0xA6, 0xA0),
+            accent: Color32::from_rgb(0x4C, 0xA8, 0x92),
+            accent_text: Color32::from_rgb(0x0B, 0x0F, 0x0E),
+            border: Color32::from_rgb(0x27, 0x32, 0x2E),
+            danger: Color32::from_rgb(0xE0, 0x66, 0x66),
+        }
+    }
+}
+
+#[derive(Default)]
+struct DuaEditorState {
+    editing_id: Option<String>,
+    title: String,
+    notes: String,
+    category_id: Option<String>,
+    selected_tag_ids: Vec<String>,
+    ref_source: String,
+    ref_reference: String,
+    ref_collection: String,
+    ref_authenticity: String,
+    dua_images: Vec<DuaImage>,
+    meaning_text: String,
+    meaning_images: Vec<DuaImage>,
+    benefits_text: String,
+    benefits_images: Vec<DuaImage>,
+    is_favorite: bool,
+    created_at: String,
+}
+
+struct ImageViewerState {
+    uri: String,
+    title: String,
+    zoom: f32,
+    pan: Vec2,
+}
+
+pub struct DuaLibraryApp {
+    conn: Connection,
+    data_dir: PathBuf,
+    theme: ThemeMode,
+    view: ActiveView,
+    last_tab: NavTab,
+
+    categories: Vec<Category>,
+    tags: Vec<Tag>,
+    duas: Vec<Dua>,
+
+    selected_category_id: Option<String>,
+    sort_order: SortOrder,
+    search_query: String,
+
+    new_category_name: String,
+    renaming_category_id: Option<String>,
+    renaming_category_name: String,
+    new_tag_name: String,
+
+    editor: DuaEditorState,
+    reader_dua: Option<Dua>,
+    image_viewer: Option<ImageViewerState>,
+
+    backup_preview: Option<(String, BackupPreview)>,
+    status_message: Option<(String, bool)>,
+}
+
+impl DuaLibraryApp {
+    pub fn new(conn: Connection, data_dir: PathBuf) -> Self {
+        let mut app = Self {
+            conn,
+            data_dir,
+            theme: ThemeMode::System,
+            view: ActiveView::Tab(NavTab::Library),
+            last_tab: NavTab::Library,
+            categories: Vec::new(),
+            tags: Vec::new(),
+            duas: Vec::new(),
+            selected_category_id: None,
+            sort_order: SortOrder::RecentlyUpdated,
+            search_query: String::new(),
+            new_category_name: String::new(),
+            renaming_category_id: None,
+            renaming_category_name: String::new(),
+            new_tag_name: String::new(),
+            editor: DuaEditorState::default(),
+            reader_dua: None,
+            image_viewer: None,
+            backup_preview: None,
+            status_message: None,
+        };
+        app.refresh_all();
+        app
+    }
+
+    fn set_status(&mut self, msg: impl Into<String>, is_error: bool) {
+        self.status_message = Some((msg.into(), is_error));
+    }
+
+    fn refresh_all(&mut self) {
+        self.categories = db::list_categories(&self.conn).unwrap_or_default();
+        self.tags = db::list_tags(&self.conn).unwrap_or_default();
+        self.refresh_duas();
+    }
+
+    fn refresh_duas(&mut self) {
+        let filter = match &self.view {
+            ActiveView::Tab(NavTab::Favorites) => DuaFilter {
+                favorites_only: Some(true),
+                sort_order: Some(self.sort_order.as_db_str().to_string()),
+                ..Default::default()
+            },
+            ActiveView::Tab(NavTab::Search) => DuaFilter {
+                search_query: if self.search_query.trim().is_empty() {
+                    None
+                } else {
+                    Some(self.search_query.trim().to_string())
+                },
+                sort_order: Some(self.sort_order.as_db_str().to_string()),
+                ..Default::default()
+            },
+            _ => DuaFilter {
+                category_id: self.selected_category_id.clone(),
+                sort_order: Some(self.sort_order.as_db_str().to_string()),
+                ..Default::default()
+            },
+        };
+        self.duas = db::list_duas(&self.conn, &filter).unwrap_or_default();
+    }
+
+    fn open_reader(&mut self, dua_id: &str) {
+        match db::get_dua_by_id(&self.conn, dua_id) {
+            Ok(Some(dua)) => {
+                self.reader_dua = Some(dua);
+                self.view = ActiveView::Reader(dua_id.to_string());
+            }
+            Ok(None) => self.set_status("Dua not found", true),
+            Err(e) => self.set_status(format!("Failed to load Dua: {e}"), true),
+        }
+    }
+
+    fn open_editor_new(&mut self) {
+        let id = Uuid::new_v4().to_string();
+        self.editor = DuaEditorState {
+            editing_id: None,
+            created_at: chrono::Utc::now().to_rfc3339(),
+            ..Default::default()
+        };
+        self.editor.editing_id = Some(id);
+        // Track whether it's new by checking if it exists in DB or using a flag;
+        // actually save_dua handles upsert cleanly!
+        self.view = ActiveView::Editor(None);
+    }
+
+    fn open_editor_existing(&mut self, dua: &Dua) {
+        let r = dua.reference.clone().unwrap_or_default();
+        self.editor = DuaEditorState {
+            editing_id: Some(dua.id.clone()),
+            title: dua.title.clone(),
+            notes: dua.notes.clone().unwrap_or_default(),
+            category_id: dua.category.as_ref().map(|c| c.id.clone()),
+            selected_tag_ids: dua.tags.iter().map(|t| t.id.clone()).collect(),
+            ref_source: r.source.unwrap_or_default(),
+            ref_reference: r.reference.unwrap_or_default(),
+            ref_collection: r.collection.unwrap_or_default(),
+            ref_authenticity: r.authenticity_info.unwrap_or_default(),
+            dua_images: dua.dua_section.images.clone(),
+            meaning_text: dua.meaning_section.text.clone(),
+            meaning_images: dua.meaning_section.images.clone(),
+            benefits_text: dua.benefits_section.text.clone(),
+            benefits_images: dua.benefits_section.images.clone(),
+            is_favorite: dua.is_favorite,
+            created_at: dua.created_at.clone(),
+        };
+        self.view = ActiveView::Editor(Some(dua.id.clone()));
+    }
+
+    fn pick_and_import_images(&mut self, section: DuaSectionType) {
+        let dua_id = self
+            .editor
+            .editing_id
+            .clone()
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        self.editor.editing_id = Some(dua_id.clone());
+
+        if let Some(paths) = rfd::FileDialog::new()
+            .add_filter("Images", &["png", "jpg", "jpeg", "webp", "bmp", "gif"])
+            .pick_files()
+        {
+            let target_vec = match section {
+                DuaSectionType::Dua => &mut self.editor.dua_images,
+                DuaSectionType::Meaning => &mut self.editor.meaning_images,
+                DuaSectionType::Benefits => &mut self.editor.benefits_images,
+            };
+
+            let mut imported = 0usize;
+            for path in paths {
+                let order = target_vec.len() as i64;
+                if let Some(path_str) = path.to_str() {
+                    match storage::import_image_file(
+                        &self.data_dir,
+                        &dua_id,
+                        path_str,
+                        section.clone(),
+                        order,
+                    ) {
+                        Ok(img) => {
+                            target_vec.push(img);
+                            imported += 1;
+                        }
+                        Err(e) => {
+                            self.status_message = Some((format!("Image import error: {e}"), true));
+                        }
+                    }
+                }
+            }
+            if imported > 0 {
+                self.set_status(format!("Imported {imported} image(s)"), false);
+            }
+        }
+    }
+
+    fn save_editor(&mut self) {
+        let title = self.editor.title.trim().to_string();
+        if title.is_empty() {
+            self.set_status("Title is required", true);
+            return;
+        }
+
+        let dua_id = self
+            .editor
+            .editing_id
+            .clone()
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        let now = chrono::Utc::now().to_rfc3339();
+
+        let category = self
+            .editor
+            .category_id
+            .as_ref()
+            .and_then(|cid| self.categories.iter().find(|c| &c.id == cid).cloned());
+
+        let tags: Vec<Tag> = self
+            .tags
+            .iter()
+            .filter(|t| self.editor.selected_tag_ids.contains(&t.id))
+            .cloned()
+            .collect();
+
+        let reference = if self.editor.ref_source.trim().is_empty()
+            && self.editor.ref_reference.trim().is_empty()
+            && self.editor.ref_collection.trim().is_empty()
+            && self.editor.ref_authenticity.trim().is_empty()
+        {
+            None
+        } else {
+            Some(DuaReference {
+                source: non_empty(&self.editor.ref_source),
+                reference: non_empty(&self.editor.ref_reference),
+                collection: non_empty(&self.editor.ref_collection),
+                authenticity_info: non_empty(&self.editor.ref_authenticity),
+            })
+        };
+
+        let mut dua_imgs = self.editor.dua_images.clone();
+        for (i, img) in dua_imgs.iter_mut().enumerate() {
+            img.display_order = i as i64;
+        }
+        let mut meaning_imgs = self.editor.meaning_images.clone();
+        for (i, img) in meaning_imgs.iter_mut().enumerate() {
+            img.display_order = i as i64;
+        }
+        let mut benefits_imgs = self.editor.benefits_images.clone();
+        for (i, img) in benefits_imgs.iter_mut().enumerate() {
+            img.display_order = i as i64;
+        }
+
+        let dua = Dua {
+            id: dua_id.clone(),
+            title,
+            notes: non_empty(&self.editor.notes),
+            category,
+            tags,
+            is_favorite: self.editor.is_favorite,
+            dua_section: DuaImageSection { images: dua_imgs },
+            meaning_section: DuaMixedSection {
+                text: self.editor.meaning_text.clone(),
+                images: meaning_imgs,
+            },
+            benefits_section: DuaMixedSection {
+                text: self.editor.benefits_text.clone(),
+                images: benefits_imgs,
+            },
+            reference,
+            created_at: if self.editor.created_at.is_empty() {
+                now.clone()
+            } else {
+                self.editor.created_at.clone()
+            },
+            updated_at: now,
+        };
+
+        match db::save_dua(&mut self.conn, &dua) {
+            Ok(saved) => {
+                self.refresh_all();
+                self.reader_dua = Some(saved.clone());
+                self.view = ActiveView::Reader(saved.id);
+                self.set_status("Dua saved", false);
+            }
+            Err(e) => self.set_status(format!("Failed to save Dua: {e}"), true),
+        }
+    }
+
+    fn apply_theme(&self, ctx: &egui::Context) -> Palette {
+        let is_dark = match self.theme {
+            ThemeMode::Light => false,
+            ThemeMode::Dark => true,
+            ThemeMode::System => ctx.style().visuals.dark_mode,
+        };
+        let pal = if is_dark {
+            Palette::dark()
+        } else {
+            Palette::light()
+        };
+
+        let mut visuals = if is_dark {
+            egui::Visuals::dark()
+        } else {
+            egui::Visuals::light()
+        };
+        visuals.panel_fill = pal.bg;
+        visuals.window_fill = pal.surface;
+        visuals.extreme_bg_color = pal.surface_alt;
+        visuals.widgets.noninteractive.bg_fill = pal.surface;
+        visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, pal.text);
+        visuals.widgets.inactive.bg_fill = pal.surface_alt;
+        visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, pal.text);
+        visuals.widgets.hovered.bg_fill = pal.surface_alt;
+        visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, pal.accent);
+        visuals.selection.bg_fill = pal.accent;
+        visuals.selection.stroke = Stroke::new(1.0_f32, pal.accent_text);
+        ctx.set_visuals(visuals);
+        pal
+    }
+}
+
+fn non_empty(s: &str) -> Option<String> {
+    let t = s.trim();
+    if t.is_empty() {
+        None
+    } else {
+        Some(t.to_string())
+    }
+}
+
+fn file_uri(path: &str) -> String {
+    let normalized = path.replace('\\', "/");
+    if normalized.starts_with("file://") {
+        normalized
+    } else {
+        format!("file:///{}", normalized.trim_start_matches('/'))
+    }
+}
+
+impl eframe::App for DuaLibraryApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let pal = self.apply_theme(ctx);
+
+        // Left navigation sidebar
+        egui::SidePanel::left("nav_sidebar")
+            .exact_width(210.0)
+            .frame(
+                egui::Frame::none()
+                    .fill(pal.surface)
+                    .inner_margin(Margin::same(14.0))
+                    .stroke(Stroke::new(1.0_f32, pal.border)),
+            )
+            .show(ctx, |ui| {
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new("Dua Library")
+                        .size(20.0)
+                        .strong()
+                        .color(pal.accent),
+                );
+                ui.label(
+                    RichText::new("Local-First Sanctuary")
+                        .size(11.5)
+                        .color(pal.text_muted),
+                );
+                ui.add_space(18.0);
+
+                let nav_items = [
+                    (NavTab::Library, "Library"),
+                    (NavTab::Search, "Search"),
+                    (NavTab::Favorites, "Favorites"),
+                    (NavTab::Categories, "Categories & Tags"),
+                    (NavTab::Backup, "Backup & Settings"),
+                ];
+
+                for (tab, label) in nav_items {
+                    let selected = match &self.view {
+                        ActiveView::Tab(t) => *t == tab,
+                        _ => self.last_tab == tab,
+                    };
+                    let btn = egui::Button::new(
+                        RichText::new(label)
+                            .size(14.0)
+                            .color(if selected { pal.accent_text } else { pal.text }),
+                    )
+                    .fill(if selected {
+                        pal.accent
+                    } else {
+                        Color32::TRANSPARENT
+                    })
+                    .rounding(Rounding::same(8.0))
+                    .min_size(Vec2::new(ui.available_width(), 34.0));
+
+                    if ui.add(btn).clicked() {
+                        self.last_tab = tab;
+                        self.view = ActiveView::Tab(tab);
+                        self.refresh_duas();
+                    }
+                    ui.add_space(4.0);
+                }
+
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Theme:").size(12.0).color(pal.text_muted));
+                        for (mode, lbl) in [
+                            (ThemeMode::System, "Auto"),
+                            (ThemeMode::Light, "Light"),
+                            (ThemeMode::Dark, "Dark"),
+                        ] {
+                            let active = self.theme == mode;
+                            if ui
+                                .selectable_label(active, RichText::new(lbl).size(12.0))
+                                .clicked()
+                            {
+                                self.theme = mode;
+                            }
+                        }
+                    });
+                });
+            });
+
+        // Main content area
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::none()
+                    .fill(pal.bg)
+                    .inner_margin(Margin::same(22.0)),
+            )
+            .show(ctx, |ui| {
+                if let Some((msg, is_err)) = self.status_message.clone() {
+                    let bg = if is_err { pal.danger } else { pal.accent };
+                    egui::Frame::none()
+                        .fill(bg)
+                        .rounding(Rounding::same(8.0))
+                        .inner_margin(Margin::symmetric(12.0, 8.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(RichText::new(&msg).color(Color32::WHITE).size(13.0));
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if ui
+                                            .small_button(RichText::new("✕").color(Color32::WHITE))
+                                            .clicked()
+                                        {
+                                            self.status_message = None;
+                                        }
+                                    },
+                                );
+                            });
+                        });
+                    ui.add_space(10.0);
+                }
+
+                match self.view.clone() {
+                    ActiveView::Tab(NavTab::Library) => self.render_library(ui, &pal, false),
+                    ActiveView::Tab(NavTab::Favorites) => self.render_library(ui, &pal, true),
+                    ActiveView::Tab(NavTab::Search) => self.render_search(ui, &pal),
+                    ActiveView::Tab(NavTab::Categories) => self.render_categories(ui, &pal),
+                    ActiveView::Tab(NavTab::Backup) => self.render_backup(ui, &pal),
+                    ActiveView::Reader(_) => self.render_reader(ui, &pal),
+                    ActiveView::Editor(_) => self.render_editor(ui, &pal),
+                }
+            });
+
+        // Full-resolution Image Viewer Modal
+        if let Some(mut viewer) = self.image_viewer.take() {
+            let mut open = true;
+            egui::Window::new(&viewer.title)
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(true)
+                .default_size([820.0, 620.0])
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        if ui.button("Zoom -").clicked() {
+                            viewer.zoom = (viewer.zoom - 0.25).max(0.25);
+                        }
+                        ui.label(format!("{:.0}%", viewer.zoom * 100.0));
+                        if ui.button("Zoom +").clicked() {
+                            viewer.zoom = (viewer.zoom + 0.25).min(5.0);
+                        }
+                        if ui.button("Reset").clicked() {
+                            viewer.zoom = 1.0;
+                            viewer.pan = Vec2::ZERO;
+                        }
+                    });
+                    ui.separator();
+                    egui::ScrollArea::both().show(ui, |ui| {
+                        let base = ui.available_width().max(400.0) * viewer.zoom;
+                        ui.add(
+                            egui::Image::new(file_uri(&viewer.uri))
+                                .fit_to_exact_size(Vec2::new(base, base * 0.75))
+                                .rounding(Rounding::same(6.0)),
+                        );
+                    });
+                });
+            if open {
+                self.image_viewer = Some(viewer);
+            }
+        }
+    }
+}
+
+impl DuaLibraryApp {
+    fn render_library(&mut self, ui: &mut egui::Ui, pal: &Palette, favorites_only: bool) {
+        ui.horizontal(|ui| {
+            ui.heading(
+                RichText::new(if favorites_only { "Favorites" } else { "Library" })
+                    .size(24.0)
+                    .strong()
+                    .color(pal.text),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let add_btn = egui::Button::new(
+                    RichText::new("+ Add Dua")
+                        .color(pal.accent_text)
+                        .strong(),
+                )
+                .fill(pal.accent)
+                .rounding(Rounding::same(8.0))
+                .min_size(Vec2::new(110.0, 32.0));
+                if ui.add(add_btn).clicked() {
+                    self.open_editor_new();
+                }
+
+                egui::ComboBox::from_id_salt("sort_combo")
+                    .selected_text(self.sort_order.label())
+                    .show_ui(ui, |ui| {
+                        for order in [
+                            SortOrder::RecentlyUpdated,
+                            SortOrder::RecentlyAdded,
+                            SortOrder::Alphabetical,
+                        ] {
+                            if ui
+                                .selectable_value(&mut self.sort_order, order, order.label())
+                                .clicked()
+                            {
+                                self.refresh_duas();
+                            }
+                        }
+                    });
+            });
+        });
+
+        if !favorites_only {
+            ui.add_space(10.0);
+            ui.horizontal_wrapped(|ui| {
+                let all_selected = self.selected_category_id.is_none();
+                if ui
+                    .selectable_label(all_selected, "All Categories")
+                    .clicked()
+                {
+                    self.selected_category_id = None;
+                    self.refresh_duas();
+                }
+                let cats = self.categories.clone();
+                for cat in cats {
+                    let selected = self.selected_category_id.as_deref() == Some(&cat.id);
+                    if ui.selectable_label(selected, &cat.name).clicked() {
+                        self.selected_category_id = Some(cat.id.clone());
+                        self.refresh_duas();
+                    }
+                }
+            });
+        }
+
+        ui.add_space(14.0);
+        self.render_dua_list(ui, pal);
+    }
+
+    fn render_search(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        ui.heading(RichText::new("Search").size(24.0).strong().color(pal.text));
+        ui.add_space(8.0);
+        let resp = ui.add(
+            egui::TextEdit::singleline(&mut self.search_query)
+                .hint_text("Search by title, meaning, benefits, category, or tags...")
+                .desired_width(ui.available_width()),
+        );
+        if resp.changed() {
+            self.refresh_duas();
+        }
+        ui.add_space(14.0);
+        self.render_dua_list(ui, pal);
+    }
+
+    fn render_dua_list(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        if self.duas.is_empty() {
+            ui.centered_and_justified(|ui| {
+                ui.label(
+                    RichText::new("No Duas found. Click '+ Add Dua' to create your first entry.")
+                        .color(pal.text_muted)
+                        .size(14.0),
+                );
+            });
+            return;
+        }
+
+        let duas = self.duas.clone();
+        let mut open_id: Option<String> = None;
+        let mut toggle_fav_id: Option<String> = None;
+
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for dua in duas {
+                egui::Frame::none()
+                    .fill(pal.surface)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .rounding(Rounding::same(10.0))
+                    .inner_margin(Margin::same(14.0))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                if ui
+                                    .link(
+                                        RichText::new(&dua.title)
+                                            .size(16.5)
+                                            .strong()
+                                            .color(pal.text),
+                                    )
+                                    .clicked()
+                                {
+                                    open_id = Some(dua.id.clone());
+                                }
+                                ui.horizontal(|ui| {
+                                    if let Some(cat) = &dua.category {
+                                        ui.label(
+                                            RichText::new(&cat.name)
+                                                .size(12.0)
+                                                .color(pal.accent),
+                                        );
+                                    }
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "{} Dua image(s)",
+                                            dua.dua_section.images.len()
+                                        ))
+                                        .size(12.0)
+                                        .color(pal.text_muted),
+                                    );
+                                    for tag in &dua.tags {
+                                        ui.label(
+                                            RichText::new(format!("#{}", tag.name))
+                                                .size(11.5)
+                                                .color(pal.text_muted),
+                                        );
+                                    }
+                                });
+                            });
+
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui.button("Open").clicked() {
+                                        open_id = Some(dua.id.clone());
+                                    }
+                                    let star = if dua.is_favorite { "★" } else { "☆" };
+                                    if ui
+                                        .button(RichText::new(star).size(16.0).color(pal.accent))
+                                        .clicked()
+                                    {
+                                        toggle_fav_id = Some(dua.id.clone());
+                                    }
+                                },
+                            );
+                        });
+                    });
+                ui.add_space(8.0);
+            }
+        });
+
+        if let Some(id) = toggle_fav_id {
+            if let Err(e) = db::toggle_favorite(&self.conn, &id) {
+                self.set_status(format!("Favorite error: {e}"), true);
+            } else {
+                self.refresh_duas();
+            }
+        }
+        if let Some(id) = open_id {
+            self.open_reader(&id);
+        }
+    }
+
+    fn render_reader(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        let Some(dua) = self.reader_dua.clone() else {
+            self.view = ActiveView::Tab(self.last_tab);
+            return;
+        };
+
+        ui.horizontal(|ui| {
+            if ui.button("← Back").clicked() {
+                self.view = ActiveView::Tab(self.last_tab);
+                self.refresh_duas();
+                return;
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .button(RichText::new("Delete").color(pal.danger))
+                    .clicked()
+                {
+                    if let Err(e) = db::delete_dua(&self.conn, &dua.id) {
+                        self.set_status(format!("Delete failed: {e}"), true);
+                    } else {
+                        self.reader_dua = None;
+                        self.view = ActiveView::Tab(self.last_tab);
+                        self.refresh_all();
+                        self.set_status("Dua deleted", false);
+                    }
+                }
+                if ui.button("Edit").clicked() {
+                    self.open_editor_existing(&dua);
+                }
+                if ui.button("Duplicate").clicked() {
+                    match db::duplicate_dua(&mut self.conn, &dua.id) {
+                        Ok(copy) => {
+                            self.refresh_all();
+                            self.reader_dua = Some(copy);
+                            self.set_status("Dua duplicated", false);
+                        }
+                        Err(e) => self.set_status(format!("Duplicate failed: {e}"), true),
+                    }
+                }
+                let fav_lbl = if dua.is_favorite {
+                    "★ Favorited"
+                } else {
+                    "☆ Favorite"
+                };
+                if ui.button(fav_lbl).clicked() {
+                    if let Ok(updated) = db::toggle_favorite(&self.conn, &dua.id) {
+                        self.reader_dua = Some(updated);
+                        self.refresh_duas();
+                    }
+                }
+            });
+        });
+
+        ui.add_space(12.0);
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            ui.heading(RichText::new(&dua.title).size(26.0).strong().color(pal.text));
+            if let Some(notes) = &dua.notes {
+                ui.add_space(4.0);
+                ui.label(RichText::new(notes).size(14.0).color(pal.text_muted));
+            }
+            ui.add_space(14.0);
+
+            // Section 1: The Dua (Images ONLY — never typed text)
+            Self::render_reader_section_card(ui, pal, "Section 1 — The Dua", |ui| {
+                if dua.dua_section.images.is_empty() {
+                    ui.label(
+                        RichText::new("No Dua images attached.")
+                            .color(pal.text_muted)
+                            .italics(),
+                    );
+                } else {
+                    self.render_image_gallery(ui, &dua.dua_section.images, &dua.title);
+                }
+            });
+
+            ui.add_space(12.0);
+
+            // Section 2: The Meaning (Images + selectable/readable text simultaneously)
+            Self::render_reader_section_card(ui, pal, "Section 2 — The Meaning", |ui| {
+                if !dua.meaning_section.text.trim().is_empty() {
+                    let mut txt = dua.meaning_section.text.clone();
+                    ui.add(
+                        egui::TextEdit::multiline(&mut txt)
+                            .desired_width(ui.available_width())
+                            .interactive(true)
+                            .frame(false),
+                    );
+                    ui.add_space(8.0);
+                }
+                if !dua.meaning_section.images.is_empty() {
+                    self.render_image_gallery(ui, &dua.meaning_section.images, &dua.title);
+                }
+                if dua.meaning_section.text.trim().is_empty()
+                    && dua.meaning_section.images.is_empty()
+                {
+                    ui.label(
+                        RichText::new("No meaning added.")
+                            .color(pal.text_muted)
+                            .italics(),
+                    );
+                }
+            });
+
+            ui.add_space(12.0);
+
+            // Section 3: The Benefits (Images + selectable/readable text simultaneously)
+            Self::render_reader_section_card(ui, pal, "Section 3 — The Benefits", |ui| {
+                if !dua.benefits_section.text.trim().is_empty() {
+                    let mut txt = dua.benefits_section.text.clone();
+                    ui.add(
+                        egui::TextEdit::multiline(&mut txt)
+                            .desired_width(ui.available_width())
+                            .interactive(true)
+                            .frame(false),
+                    );
+                    ui.add_space(8.0);
+                }
+                if !dua.benefits_section.images.is_empty() {
+                    self.render_image_gallery(ui, &dua.benefits_section.images, &dua.title);
+                }
+                if dua.benefits_section.text.trim().is_empty()
+                    && dua.benefits_section.images.is_empty()
+                {
+                    ui.label(
+                        RichText::new("No benefits added.")
+                            .color(pal.text_muted)
+                            .italics(),
+                    );
+                }
+            });
+
+            if let Some(r) = &dua.reference {
+                ui.add_space(12.0);
+                Self::render_reader_section_card(ui, pal, "Reference", |ui| {
+                    if let Some(v) = &r.source {
+                        ui.label(format!("Source: {v}"));
+                    }
+                    if let Some(v) = &r.reference {
+                        ui.label(format!("Reference: {v}"));
+                    }
+                    if let Some(v) = &r.collection {
+                        ui.label(format!("Collection: {v}"));
+                    }
+                    if let Some(v) = &r.authenticity_info {
+                        ui.label(format!("Authenticity: {v}"));
+                    }
+                });
+            }
+        });
+    }
+
+    fn render_reader_section_card(
+        ui: &mut egui::Ui,
+        pal: &Palette,
+        title: &str,
+        add_contents: impl FnOnce(&mut egui::Ui),
+    ) {
+        egui::Frame::none()
+            .fill(pal.surface)
+            .stroke(Stroke::new(1.0_f32, pal.border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(16.0))
+            .show(ui, |ui| {
+                ui.label(RichText::new(title).size(15.0).strong().color(pal.accent));
+                ui.add_space(8.0);
+                add_contents(ui);
+            });
+    }
+
+    fn render_image_gallery(&mut self, ui: &mut egui::Ui, images: &[DuaImage], title: &str) {
+        ui.horizontal_wrapped(|ui| {
+            for (idx, img) in images.iter().enumerate() {
+                let uri = file_uri(img.thumbnail_uri.as_deref().unwrap_or(&img.original_uri));
+                let resp = ui.add(
+                    egui::Image::new(uri)
+                        .fit_to_exact_size(Vec2::new(180.0, 140.0))
+                        .rounding(Rounding::same(8.0))
+                        .sense(egui::Sense::click()),
+                );
+                if resp.clicked() {
+                    self.image_viewer = Some(ImageViewerState {
+                        uri: img.original_uri.clone(),
+                        title: format!("{title} — Image {}", idx + 1),
+                        zoom: 1.0,
+                        pan: Vec2::ZERO,
+                    });
+                }
+            }
+        });
+    }
+
+    fn render_editor(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        ui.horizontal(|ui| {
+            if ui.button("← Cancel").clicked() {
+                self.view = ActiveView::Tab(self.last_tab);
+                return;
+            }
+            ui.heading(RichText::new("Edit Dua").size(22.0).strong().color(pal.text));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let save_btn = egui::Button::new(
+                    RichText::new("Save Dua").color(pal.accent_text).strong(),
+                )
+                .fill(pal.accent)
+                .rounding(Rounding::same(8.0));
+                if ui.add(save_btn).clicked() {
+                    self.save_editor();
+                }
+            });
+        });
+
+        ui.add_space(12.0);
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            ui.label("Title *");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.editor.title)
+                    .desired_width(ui.available_width()),
+            );
+            ui.add_space(8.0);
+
+            ui.label("Notes (optional)");
+            ui.add(
+                egui::TextEdit::multiline(&mut self.editor.notes)
+                    .desired_rows(2)
+                    .desired_width(ui.available_width()),
+            );
+            ui.add_space(8.0);
+
+            ui.horizontal(|ui| {
+                ui.label("Category:");
+                let current_cat_name = self
+                    .editor
+                    .category_id
+                    .as_ref()
+                    .and_then(|id| self.categories.iter().find(|c| &c.id == id))
+                    .map(|c| c.name.as_str())
+                    .unwrap_or("None");
+                egui::ComboBox::from_id_salt("editor_cat_combo")
+                    .selected_text(current_cat_name)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.editor.category_id, None, "None");
+                        for cat in &self.categories {
+                            ui.selectable_value(
+                                &mut self.editor.category_id,
+                                Some(cat.id.clone()),
+                                &cat.name,
+                            );
+                        }
+                    });
+            });
+
+            if !self.tags.is_empty() {
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("Tags:");
+                    for tag in &self.tags {
+                        let mut selected = self.editor.selected_tag_ids.contains(&tag.id);
+                        if ui.checkbox(&mut selected, &tag.name).changed() {
+                            if selected {
+                                self.editor.selected_tag_ids.push(tag.id.clone());
+                            } else {
+                                self.editor.selected_tag_ids.retain(|id| id != &tag.id);
+                            }
+                        }
+                    }
+                });
+            }
+
+            ui.add_space(14.0);
+
+            // Section 1: The Dua (Images ONLY — NO text input)
+            ui.label(
+                RichText::new("Section 1 — The Dua (Images Only)")
+                    .size(16.0)
+                    .strong()
+                    .color(pal.accent),
+            );
+            if ui.button("+ Add Dua Images").clicked() {
+                self.pick_and_import_images(DuaSectionType::Dua);
+            }
+            Self::render_editor_image_list(ui, &mut self.editor.dua_images);
+
+            ui.add_space(14.0);
+
+            // Section 2: The Meaning (Images + Text)
+            ui.label(
+                RichText::new("Section 2 — The Meaning")
+                    .size(16.0)
+                    .strong()
+                    .color(pal.accent),
+            );
+            ui.add(
+                egui::TextEdit::multiline(&mut self.editor.meaning_text)
+                    .hint_text("Enter meaning / translation text...")
+                    .desired_rows(4)
+                    .desired_width(ui.available_width()),
+            );
+            if ui.button("+ Add Meaning Images").clicked() {
+                self.pick_and_import_images(DuaSectionType::Meaning);
+            }
+            Self::render_editor_image_list(ui, &mut self.editor.meaning_images);
+
+            ui.add_space(14.0);
+
+            // Section 3: The Benefits (Images + Text)
+            ui.label(
+                RichText::new("Section 3 — The Benefits")
+                    .size(16.0)
+                    .strong()
+                    .color(pal.accent),
+            );
+            ui.add(
+                egui::TextEdit::multiline(&mut self.editor.benefits_text)
+                    .hint_text("Enter benefits / virtues text...")
+                    .desired_rows(4)
+                    .desired_width(ui.available_width()),
+            );
+            if ui.button("+ Add Benefits Images").clicked() {
+                self.pick_and_import_images(DuaSectionType::Benefits);
+            }
+            Self::render_editor_image_list(ui, &mut self.editor.benefits_images);
+
+            ui.add_space(14.0);
+            ui.collapsing("Reference Metadata (Optional)", |ui| {
+                ui.label("Source:");
+                ui.text_edit_singleline(&mut self.editor.ref_source);
+                ui.label("Reference:");
+                ui.text_edit_singleline(&mut self.editor.ref_reference);
+                ui.label("Collection:");
+                ui.text_edit_singleline(&mut self.editor.ref_collection);
+                ui.label("Authenticity:");
+                ui.text_edit_singleline(&mut self.editor.ref_authenticity);
+            });
+        });
+    }
+
+    fn render_editor_image_list(ui: &mut egui::Ui, images: &mut Vec<DuaImage>) {
+        let mut move_up: Option<usize> = None;
+        let mut move_down: Option<usize> = None;
+        let mut remove_idx: Option<usize> = None;
+
+        for (i, img) in images.iter().enumerate() {
+            ui.horizontal(|ui| {
+                let uri = file_uri(img.thumbnail_uri.as_deref().unwrap_or(&img.original_uri));
+                ui.add(
+                    egui::Image::new(uri)
+                        .fit_to_exact_size(Vec2::new(64.0, 48.0))
+                        .rounding(Rounding::same(4.0)),
+                );
+                ui.label(format!("Image {}", i + 1));
+                if i > 0 && ui.small_button("↑").clicked() {
+                    move_up = Some(i);
+                }
+                if i + 1 < images.len() && ui.small_button("↓").clicked() {
+                    move_down = Some(i);
+                }
+                if ui.small_button("Remove").clicked() {
+                    remove_idx = Some(i);
+                }
+            });
+        }
+
+        if let Some(i) = move_up {
+            images.swap(i, i - 1);
+        }
+        if let Some(i) = move_down {
+            images.swap(i, i + 1);
+        }
+        if let Some(i) = remove_idx {
+            let removed = images.remove(i);
+            storage::delete_image_files(&removed.original_uri, removed.thumbnail_uri.as_deref());
+        }
+    }
+
+    fn render_categories(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        ui.heading(
+            RichText::new("Categories & Tags")
+                .size(24.0)
+                .strong()
+                .color(pal.text),
+        );
+        ui.add_space(12.0);
+
+        ui.label(RichText::new("Categories").size(16.0).strong().color(pal.accent));
+        ui.horizontal(|ui| {
+            ui.text_edit_singleline(&mut self.new_category_name);
+            if ui.button("Add Category").clicked() && !self.new_category_name.trim().is_empty() {
+                match db::create_category(&self.conn, self.new_category_name.trim()) {
+                    Ok(_) => {
+                        self.new_category_name.clear();
+                        self.refresh_all();
+                    }
+                    Err(e) => self.set_status(format!("Category error: {e}"), true),
+                }
+            }
+        });
+        ui.add_space(6.0);
+        let cats = self.categories.clone();
+        for cat in cats {
+            ui.horizontal(|ui| {
+                if self.renaming_category_id.as_deref() == Some(&cat.id) {
+                    ui.text_edit_singleline(&mut self.renaming_category_name);
+                    if ui.small_button("Save").clicked() {
+                        if let Err(e) =
+                            db::update_category(&self.conn, &cat.id, &self.renaming_category_name)
+                        {
+                            self.set_status(format!("Rename error: {e}"), true);
+                        } else {
+                            self.renaming_category_id = None;
+                            self.refresh_all();
+                        }
+                    }
+                    if ui.small_button("Cancel").clicked() {
+                        self.renaming_category_id = None;
+                    }
+                } else {
+                    ui.label(&cat.name);
+                    if ui.small_button("Rename").clicked() {
+                        self.renaming_category_id = Some(cat.id.clone());
+                        self.renaming_category_name = cat.name.clone();
+                    }
+                    if ui.small_button("Delete").clicked() {
+                        let _ = db::delete_category(&self.conn, &cat.id);
+                        self.refresh_all();
+                    }
+                }
+            });
+        }
+
+        ui.add_space(18.0);
+        ui.label(RichText::new("Tags").size(16.0).strong().color(pal.accent));
+        ui.horizontal(|ui| {
+            ui.text_edit_singleline(&mut self.new_tag_name);
+            if ui.button("Add Tag").clicked() && !self.new_tag_name.trim().is_empty() {
+                match db::create_tag(&self.conn, self.new_tag_name.trim()) {
+                    Ok(_) => {
+                        self.new_tag_name.clear();
+                        self.refresh_all();
+                    }
+                    Err(e) => self.set_status(format!("Tag error: {e}"), true),
+                }
+            }
+        });
+        ui.add_space(6.0);
+        let tags = self.tags.clone();
+        ui.horizontal_wrapped(|ui| {
+            for tag in tags {
+                ui.label(format!("#{}", tag.name));
+                if ui.small_button("✕").clicked() {
+                    let _ = db::delete_tag(&self.conn, &tag.id);
+                    self.refresh_all();
+                }
+            }
+        });
+    }
+
+    fn render_backup(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        ui.heading(
+            RichText::new("Backup & Settings")
+                .size(24.0)
+                .strong()
+                .color(pal.text),
+        );
+        ui.add_space(12.0);
+
+        ui.horizontal(|ui| {
+            if ui.button("Export Library ZIP").clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_file_name("dua-library-backup.zip")
+                    .add_filter("ZIP Archive", &["zip"])
+                    .save_file()
+                {
+                    if let Some(p) = path.to_str() {
+                        match backup::export_library_zip(&self.conn, p) {
+                            Ok(res) => self.set_status(
+                                format!(
+                                    "Exported {} Duas and {} images",
+                                    res.duas_processed, res.images_processed
+                                ),
+                                false,
+                            ),
+                            Err(e) => self.set_status(format!("Export failed: {e}"), true),
+                        }
+                    }
+                }
+            }
+
+            if ui.button("Inspect & Restore ZIP").clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("ZIP Archive", &["zip"])
+                    .pick_file()
+                {
+                    if let Some(p) = path.to_str() {
+                        match backup::inspect_backup_zip(&self.conn, p) {
+                            Ok(preview) => {
+                                self.backup_preview = Some((p.to_string(), preview));
+                            }
+                            Err(e) => self.set_status(format!("Inspect failed: {e}"), true),
+                        }
+                    }
+                }
+            }
+
+            if ui.button("Cleanup Orphaned Images").clicked() {
+                let mut referenced: Vec<String> = Vec::new();
+                if let Ok(all_duas) = db::list_duas(&self.conn, &DuaFilter::default()) {
+                    for d in all_duas {
+                        for img in d
+                            .dua_section
+                            .images
+                            .iter()
+                            .chain(d.meaning_section.images.iter())
+                            .chain(d.benefits_section.images.iter())
+                        {
+                            referenced.push(img.original_uri.clone());
+                            if let Some(t) = &img.thumbnail_uri {
+                                referenced.push(t.clone());
+                            }
+                        }
+                    }
+                }
+                match storage::cleanup_orphaned_images(&self.data_dir, &referenced) {
+                    Ok(count) => {
+                        self.set_status(format!("Removed {count} orphaned image(s)"), false);
+                    }
+                    Err(e) => self.set_status(format!("Cleanup failed: {e}"), true),
+                }
+            }
+        });
+
+        if let Some((zip_path, preview)) = self.backup_preview.clone() {
+            ui.add_space(14.0);
+            egui::Frame::none()
+                .fill(pal.surface)
+                .stroke(Stroke::new(1.0_f32, pal.border))
+                .rounding(Rounding::same(10.0))
+                .inner_margin(Margin::same(14.0))
+                .show(ui, |ui| {
+                    ui.label(RichText::new("Backup Preview").strong().size(16.0));
+                    ui.label(format!(
+                        "Duas: {} | Images: {} | Format v{}",
+                        preview.dua_count, preview.image_count, preview.format_version
+                    ));
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("Restore (Merge)").clicked() {
+                            match backup::restore_backup_zip(
+                                &mut self.conn,
+                                &zip_path,
+                                "merge",
+                            ) {
+                                Ok(res) => {
+                                    self.backup_preview = None;
+                                    self.refresh_all();
+                                    self.set_status(
+                                        format!(
+                                            "Merged {} Duas and {} images",
+                                            res.duas_processed, res.images_processed
+                                        ),
+                                        false,
+                                    );
+                                }
+                                Err(e) => self.set_status(format!("Restore failed: {e}"), true),
+                            }
+                        }
+                        if ui
+                            .button(RichText::new("Restore (Replace All)").color(pal.danger))
+                            .clicked()
+                        {
+                            match backup::restore_backup_zip(
+                                &mut self.conn,
+                                &zip_path,
+                                "replace",
+                            ) {
+                                Ok(res) => {
+                                    self.backup_preview = None;
+                                    self.refresh_all();
+                                    self.set_status(
+                                        format!(
+                                            "Replaced library with {} Duas and {} images",
+                                            res.duas_processed, res.images_processed
+                                        ),
+                                        false,
+                                    );
+                                }
+                                Err(e) => self.set_status(format!("Restore failed: {e}"), true),
+                            }
+                        }
+                        if ui.button("Cancel").clicked() {
+                            self.backup_preview = None;
+                        }
+                    });
+                });
+        }
+    }
+}

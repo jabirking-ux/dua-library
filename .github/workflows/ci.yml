@@ -55,8 +55,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Tauri app (.exe)
-        run: npm run tauri:build -- --no-bundle
+      - name: Build native Rust app (.exe)
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
 
       - name: Build Rust NSIS-style installer
         run: cargo build --release --manifest-path installer/Cargo.toml
