@@ -8,16 +8,16 @@ pub struct UpdateCheckResult {
     pub release_url: String,
 }
 
-pub fn check_for_updates() -> Result<UpdateCheckResult, String> {
+pub fn check_for_updates(include_prerelease: bool) -> Result<UpdateCheckResult, String> {
     let current_version = env!("CARGO_PKG_VERSION").to_string();
+    let ps_cmd = if include_prerelease {
+        "(Invoke-RestMethod -Uri 'https://api.github.com/repos/jabirking-ux/dua-library/releases?per_page=10' -Headers @{'User-Agent'='DuaLibrary'} | Select-Object -First 1).tag_name"
+    } else {
+        "(Invoke-RestMethod -Uri 'https://api.github.com/repos/jabirking-ux/dua-library/releases/latest' -Headers @{'User-Agent'='DuaLibrary'}).tag_name"
+    };
+
     let output = Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            "(Invoke-RestMethod -Uri 'https://api.github.com/repos/jabirking-ux/dua-library/releases/latest' -Headers @{'User-Agent'='DuaLibrary'}).tag_name",
-        ])
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd])
         .output()
         .map_err(|e| format!("Failed to check updates: {e}"))?;
 

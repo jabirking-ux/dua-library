@@ -1324,8 +1324,9 @@ impl DuaLibraryApp {
                     Err(e) => self.set_status(format!("Cleanup failed: {e}"), true),
                 }
             }
+            ui.checkbox(&mut self.include_prerelease, "Include Pre-release builds");
             if ui.button("Check for Updates").clicked() {
-                match updater::check_for_updates() {
+                match updater::check_for_updates(self.include_prerelease) {
                     Ok(info) if info.update_available => {
                         self.set_status(
                             format!(
