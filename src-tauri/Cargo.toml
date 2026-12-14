@@ -1,6 +1,6 @@
 [package]
 name = "dua-library"
-version = "1.0.0"
+version = "1.0.2"
 description = "A premium, local-first Islamic Dua library"
 authors = ["Dua Library"]
 edition = "2021"
