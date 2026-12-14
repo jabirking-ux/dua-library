@@ -1,22 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import { imageStorageService } from '@/core/storage/imageStorageService';
-import {
-  BackupRepository,
-  createZipBackupService,
-} from '@/features/backup/services/zipBackupService';
+import type { BackupRepository } from '@/features/backup/services/zipBackupService';
 import { useDuaStore } from '@/features/duas/store/useDuaStore';
 import { SvgIcon } from '@/shared/components/SvgIcon';
 import { ThemeMode, useTheme } from '@/shared/theme/ThemeProvider';
@@ -108,8 +93,18 @@ export default function SettingsScreen() {
         }
       },
     };
-    return createZipBackupService({ repository: backupRepo });
+    return backupRepo;
   }, [repository]);
+
+  const getBackupService = async () => {
+    if (!backupService) {
+      throw new Error('Database is not initialized yet.');
+    }
+    const { createZipBackupService } = await import(
+      '@/features/backup/services/zipBackupService'
+    );
+    return createZipBackupService({ repository: backupService });
+  };
 
   const handleExportBackup = async () => {
     if (!backupService) {
@@ -118,13 +113,20 @@ export default function SettingsScreen() {
     }
     setBusyAction('export');
     try {
+      if (Platform.OS === 'web') {
+        Alert.alert('Export', 'ZIP export is available on mobile.');
+        return;
+      }
+      const FileSystem = await import('expo-file-system');
+      const Sharing = await import('expo-sharing');
+      const service = await getBackupService();
       const cacheDir = FileSystem.cacheDirectory ?? FileSystem.documentDirectory;
       if (!cacheDir) {
         throw new Error('No writable directory available for backup.');
       }
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
       const destUri = `${cacheDir}dua-library-backup-${timestamp}.zip`;
-      const result = await backupService.exportLibrary(destUri);
+      const result = await service.exportLibrary(destUri);
 
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
@@ -154,6 +156,11 @@ export default function SettingsScreen() {
       return;
     }
     try {
+      if (Platform.OS === 'web') {
+        Alert.alert('Restore', 'ZIP restore is available on mobile.');
+        return;
+      }
+      const DocumentPicker = await import('expo-document-picker');
       const picked = await DocumentPicker.getDocumentAsync({
         type: ['application/zip', 'application/x-zip-compressed', '*/*'],
         copyToCacheDirectory: true,
@@ -162,7 +169,8 @@ export default function SettingsScreen() {
 
       const zipUri = picked.assets[0].uri;
       setBusyAction('inspect');
-      const inspection = await backupService.inspectBackup(zipUri);
+      const service = await getBackupService();
+      const inspection = await service.inspectBackup(zipUri);
       setBusyAction(null);
 
       Alert.alert(
@@ -197,7 +205,8 @@ export default function SettingsScreen() {
     if (!backupService) return;
     setBusyAction('restore');
     try {
-      const result = await backupService.restoreBackup(zipUri, mode);
+      const service = await getBackupService();
+      const result = await service.restoreBackup(zipUri, mode);
       await refreshDuas();
       Alert.alert(
         'Restore Complete',
@@ -233,8 +242,19 @@ export default function SettingsScreen() {
           if (img.thumbnailUri) referencedUris.add(img.thumbnailUri);
         }
       }
-      const removedCount =
-        await imageStorageService.cleanupOrphanedFiles(referencedUris);
+      let removedCount = 0;
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        const { invoke } = await import('@tauri-apps/api/core');
+        removedCount = await invoke<number>('cleanup_orphaned_images_cmd', {
+          referencedUris: Array.from(referencedUris),
+        });
+      } else {
+        const { imageStorageService } = await import(
+          '@/core/storage/imageStorageService'
+        );
+        removedCount =
+          await imageStorageService.cleanupOrphanedFiles(referencedUris);
+      }
       Alert.alert(
         'Storage Cleaned',
         removedCount === 0
