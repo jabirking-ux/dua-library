@@ -8,6 +8,22 @@ pub struct UpdateCheckResult {
     pub release_url: String,
 }
 
+fn parse_semver(v: &str) -> (u64, u64, u64) {
+    let clean = v.trim().trim_start_matches('v');
+    let mut parts = clean.split('.').map(|p| {
+        p.split('-')
+            .next()
+            .unwrap_or("0")
+            .parse::<u64>()
+            .unwrap_or(0)
+    });
+    (
+        parts.next().unwrap_or(0),
+        parts.next().unwrap_or(0),
+        parts.next().unwrap_or(0),
+    )
+}
+
 pub fn check_for_updates(include_prerelease: bool) -> Result<UpdateCheckResult, String> {
     let current_version = env!("CARGO_PKG_VERSION").to_string();
     let ps_cmd = if include_prerelease {
@@ -30,8 +46,7 @@ pub fn check_for_updates(include_prerelease: bool) -> Result<UpdateCheckResult, 
         return Err("No published GitHub releases found yet.".to_string());
     }
 
-    let latest_clean = tag.trim_start_matches('v').to_string();
-    let update_available = latest_clean != current_version;
+    let update_available = parse_semver(&tag) > parse_semver(&current_version);
     let release_url = format!(
         "https://github.com/jabirking-ux/dua-library/releases/tag/{tag}"
     );
@@ -55,11 +70,12 @@ pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
         "https://api.github.com/repos/jabirking-ux/dua-library/releases/latest"
     };
     let ps_cmd = format!(
-        "$rel = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='DuaLibrary'}} | Select-Object -First 1; \
+        "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
+         $rel = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='DuaLibrary'}} | Select-Object -First 1; \
          $asset = $rel.assets | Where-Object {{ $_.name -like '*setup*.exe' -or $_.name -eq 'dua-library.exe' }} | Select-Object -First 1; \
          if (-not $asset) {{ throw 'No Windows executable asset found in release.' }}; \
          $dest = Join-Path $env:TEMP ('dua-library-update-' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + '.exe'); \
-         Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $dest; \
+         Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $dest; \
          Start-Process -FilePath $dest -ArgumentList '--silent' -WindowStyle Hidden -Wait"
     );
     let output = Command::new("powershell")
