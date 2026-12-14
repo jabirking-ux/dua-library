@@ -207,6 +207,8 @@ pub struct DuaLibraryApp {
     backup_preview: Option<(String, BackupPreview)>,
     status_message: Option<(String, bool)>,
     update_rx: Option<Receiver<(String, bool)>>,
+    #[cfg(target_os = "android")]
+    android_picker_section: Option<DuaSectionType>,
 }
 
 impl DuaLibraryApp {
@@ -250,6 +252,8 @@ impl DuaLibraryApp {
             backup_preview: None,
             status_message: None,
             update_rx: None,
+            #[cfg(target_os = "android")]
+            android_picker_section: None,
         };
         app.refresh_all();
         app
