@@ -5,6 +5,10 @@ description = "A premium, local-first Islamic Dua library"
 authors = ["Dua Library"]
 edition = "2021"
 
+[lib]
+name = "dua_library"
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 eframe = "0.29"
 egui_extras = { version = "0.29", features = ["all_loaders"] }
@@ -20,6 +24,9 @@ hex = "0.4"
 image = "0.25"
 zip = "2.2"
 thiserror = "2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.29", features = ["android-native-activity"] }
 
 [profile.release]
 lto = "thin"

@@ -65,3 +65,10 @@ npm test
 ## License
 
 License decision is currently pending. All rights reserved until a license is explicitly chosen.
+
+## Laptop ↔ Android ZIP Sync (Beta)
+
+1. On Windows (`dua-library.exe`), open **Backup & Settings** → **Export Library (ZIP)** to save your Duas and images.
+2. Transfer the `.zip` file to your Android device.
+3. On Android (Beta APK), open **Backup & Settings** → **Inspect & Restore (ZIP)** to import your Duas (`Merge` or `Replace`).
+4. To sync back to your laptop, export a `.zip` on Android and restore it on Windows.
