@@ -36,9 +36,9 @@ class DriftDuaRepository implements DuaRepository {
 
   @override
   Future<Dua?> getDuaById(String id) async {
-    final row = await (_db.select(_db.duas)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.duas,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) {
       return null;
     }
@@ -59,8 +59,9 @@ class DriftDuaRepository implements DuaRepository {
   @override
   Future<Dua> updateDua(Dua dua) async {
     return _db.transaction(() async {
-      await (_db.update(_db.duas)..where((t) => t.id.equals(dua.id)))
-          .write(_toDuaCompanion(dua));
+      await (_db.update(
+        _db.duas,
+      )..where((t) => t.id.equals(dua.id))).write(_toDuaCompanion(dua));
       await _replaceDuaTags(dua.id, dua.tags);
       await _replaceAllDuaImages(dua);
       return (await getDuaById(dua.id))!;
@@ -85,11 +86,8 @@ class DriftDuaRepository implements DuaRepository {
     List<DuaImage> cloneImages(List<DuaImage> images) {
       return images
           .map(
-            (img) => img.copyWith(
-              id: _uuid.v4(),
-              duaId: newDuaId,
-              createdAt: now,
-            ),
+            (img) =>
+                img.copyWith(id: _uuid.v4(), duaId: newDuaId, createdAt: now),
           )
           .toList();
     }
@@ -148,14 +146,15 @@ class DriftDuaRepository implements DuaRepository {
     }
 
     await _db.transaction(() async {
-      final existingRows = await (_db.select(_db.duaImages)
-            ..where(
-              (t) =>
-                  t.duaId.equals(duaId) &
-                  t.section.equals(section.storageKey),
-            )
-            ..orderBy([(t) => OrderingTerm.asc(t.displayOrder)]))
-          .get();
+      final existingRows =
+          await (_db.select(_db.duaImages)
+                ..where(
+                  (t) =>
+                      t.duaId.equals(duaId) &
+                      t.section.equals(section.storageKey),
+                )
+                ..orderBy([(t) => OrderingTerm.asc(t.displayOrder)]))
+              .get();
 
       var nextOrder = existingRows.isEmpty
           ? 0
@@ -197,13 +196,12 @@ class DriftDuaRepository implements DuaRepository {
   }) async {
     await _db.transaction(() async {
       for (var i = 0; i < orderedImageIds.length; i++) {
-        await (_db.update(_db.duaImages)
-              ..where(
-                (t) =>
-                    t.id.equals(orderedImageIds[i]) &
-                    t.duaId.equals(duaId) &
-                    t.section.equals(section.storageKey),
-              ))
+        await (_db.update(_db.duaImages)..where(
+              (t) =>
+                  t.id.equals(orderedImageIds[i]) &
+                  t.duaId.equals(duaId) &
+                  t.section.equals(section.storageKey),
+            ))
             .write(DuaImagesCompanion(displayOrder: Value(i)));
       }
       await (_db.update(_db.duas)..where((t) => t.id.equals(duaId))).write(
@@ -232,9 +230,9 @@ class DriftDuaRepository implements DuaRepository {
 
   @override
   Future<List<Category>> getCategories() async {
-    final rows = await (_db.select(_db.categories)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.categories,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
     return rows.map(_toCategory).toList(growable: false);
   }
 
@@ -243,7 +241,9 @@ class DriftDuaRepository implements DuaRepository {
     final trimmed = name.trim();
     final now = DateTime.now().toUtc();
     final id = _uuid.v4();
-    await _db.into(_db.categories).insert(
+    await _db
+        .into(_db.categories)
+        .insert(
           CategoriesCompanion.insert(
             id: id,
             name: trimmed,
@@ -251,12 +251,7 @@ class DriftDuaRepository implements DuaRepository {
             updatedAt: now,
           ),
         );
-    return Category(
-      id: id,
-      name: trimmed,
-      createdAt: now,
-      updatedAt: now,
-    );
+    return Category(id: id, name: trimmed, createdAt: now, updatedAt: now);
   }
 
   @override
@@ -264,14 +259,11 @@ class DriftDuaRepository implements DuaRepository {
     final trimmed = newName.trim();
     final now = DateTime.now().toUtc();
     await (_db.update(_db.categories)..where((t) => t.id.equals(id))).write(
-      CategoriesCompanion(
-        name: Value(trimmed),
-        updatedAt: Value(now),
-      ),
+      CategoriesCompanion(name: Value(trimmed), updatedAt: Value(now)),
     );
-    final row = await (_db.select(_db.categories)
-          ..where((t) => t.id.equals(id)))
-        .getSingle();
+    final row = await (_db.select(
+      _db.categories,
+    )..where((t) => t.id.equals(id))).getSingle();
     return _toCategory(row);
   }
 
@@ -282,9 +274,9 @@ class DriftDuaRepository implements DuaRepository {
 
   @override
   Future<List<Tag>> getTags() async {
-    final rows = await (_db.select(_db.tags)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.tags,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
     return rows.map(_toTag).toList(growable: false);
   }
 
@@ -293,13 +285,9 @@ class DriftDuaRepository implements DuaRepository {
     final trimmed = name.trim();
     final now = DateTime.now().toUtc();
     final id = _uuid.v4();
-    await _db.into(_db.tags).insert(
-          TagsCompanion.insert(
-            id: id,
-            name: trimmed,
-            createdAt: now,
-          ),
-        );
+    await _db
+        .into(_db.tags)
+        .insert(TagsCompanion.insert(id: id, name: trimmed, createdAt: now));
     return Tag(id: id, name: trimmed, createdAt: now);
   }
 
@@ -329,8 +317,10 @@ class DriftDuaRepository implements DuaRepository {
     }
 
     if (filter.tagIds.isNotEmpty) {
-      final placeholders =
-          List<String>.filled(filter.tagIds.length, '?').join(', ');
+      final placeholders = List<String>.filled(
+        filter.tagIds.length,
+        '?',
+      ).join(', ');
       whereClauses.add(
         'EXISTS (SELECT 1 FROM dua_tags dt '
         'WHERE dt.dua_id = d.id AND dt.tag_id IN ($placeholders))',
@@ -363,8 +353,9 @@ class DriftDuaRepository implements DuaRepository {
       }
     }
 
-    final whereSql =
-        whereClauses.isEmpty ? '' : 'WHERE ${whereClauses.join(' AND ')}';
+    final whereSql = whereClauses.isEmpty
+        ? ''
+        : 'WHERE ${whereClauses.join(' AND ')}';
 
     final orderBySql = switch (filter.sortOrder) {
       DuaSortOrder.recentlyAdded => 'ORDER BY d.created_at DESC, d.id ASC',
@@ -378,7 +369,8 @@ class DriftDuaRepository implements DuaRepository {
       variables.add(Variable.withInt(filter.offset));
     }
 
-    final sql = '''
+    final sql =
+        '''
       SELECT d.id
       FROM duas d
       LEFT JOIN categories c ON c.id = d.category_id
@@ -392,9 +384,9 @@ class DriftDuaRepository implements DuaRepository {
   }
 
   Future<List<Dua>> _hydrateDuasByIds(List<String> orderedIds) async {
-    final duaRows = await (_db.select(_db.duas)
-          ..where((t) => t.id.isIn(orderedIds)))
-        .get();
+    final duaRows = await (_db.select(
+      _db.duas,
+    )..where((t) => t.id.isIn(orderedIds))).get();
     final duaMap = <String, DuaRow>{for (final r in duaRows) r.id: r};
 
     final categoryIds = duaRows
@@ -404,23 +396,23 @@ class DriftDuaRepository implements DuaRepository {
         .toList(growable: false);
     final categoryMap = <String, Category>{};
     if (categoryIds.isNotEmpty) {
-      final catRows = await (_db.select(_db.categories)
-            ..where((t) => t.id.isIn(categoryIds)))
-          .get();
+      final catRows = await (_db.select(
+        _db.categories,
+      )..where((t) => t.id.isIn(categoryIds))).get();
       for (final c in catRows) {
         categoryMap[c.id] = _toCategory(c);
       }
     }
 
-    final duaTagRows = await (_db.select(_db.duaTags)
-          ..where((t) => t.duaId.isIn(orderedIds)))
-        .get();
+    final duaTagRows = await (_db.select(
+      _db.duaTags,
+    )..where((t) => t.duaId.isIn(orderedIds))).get();
     final tagIds = duaTagRows.map((r) => r.tagId).toSet().toList();
     final tagMap = <String, Tag>{};
     if (tagIds.isNotEmpty) {
-      final tagRows = await (_db.select(_db.tags)
-            ..where((t) => t.id.isIn(tagIds)))
-          .get();
+      final tagRows = await (_db.select(
+        _db.tags,
+      )..where((t) => t.id.isIn(tagIds))).get();
       for (final t in tagRows) {
         tagMap[t.id] = _toTag(t);
       }
@@ -433,10 +425,11 @@ class DriftDuaRepository implements DuaRepository {
       }
     }
 
-    final imageRows = await (_db.select(_db.duaImages)
-          ..where((t) => t.duaId.isIn(orderedIds))
-          ..orderBy([(t) => OrderingTerm.asc(t.displayOrder)]))
-        .get();
+    final imageRows =
+        await (_db.select(_db.duaImages)
+              ..where((t) => t.duaId.isIn(orderedIds))
+              ..orderBy([(t) => OrderingTerm.asc(t.displayOrder)]))
+            .get();
     final imagesByDua = <String, Map<DuaSectionType, List<DuaImage>>>{};
     for (final img in imageRows) {
       final sectionType = DuaSectionType.fromStorageKey(img.section);
@@ -464,8 +457,9 @@ class DriftDuaRepository implements DuaRepository {
           id: row.id,
           title: row.title,
           notes: row.notes,
-          category:
-              row.categoryId != null ? categoryMap[row.categoryId!] : null,
+          category: row.categoryId != null
+              ? categoryMap[row.categoryId!]
+              : null,
           tags: tagsByDua[id] ?? const <Tag>[],
           isFavorite: row.isFavorite,
           duaSection: DuaImageSection(
@@ -505,8 +499,9 @@ class DriftDuaRepository implements DuaRepository {
   }
 
   Future<void> _replaceAllDuaImages(Dua dua) async {
-    await (_db.delete(_db.duaImages)..where((t) => t.duaId.equals(dua.id)))
-        .go();
+    await (_db.delete(
+      _db.duaImages,
+    )..where((t) => t.duaId.equals(dua.id))).go();
 
     final allImages = <DuaImage>[
       ...dua.duaSection.images,
@@ -566,11 +561,7 @@ class DriftDuaRepository implements DuaRepository {
   }
 
   Tag _toTag(TagRow row) {
-    return Tag(
-      id: row.id,
-      name: row.name,
-      createdAt: row.createdAt,
-    );
+    return Tag(id: row.id, name: row.name, createdAt: row.createdAt);
   }
 
   DuaImage _toDuaImage(DuaImageRow row) {

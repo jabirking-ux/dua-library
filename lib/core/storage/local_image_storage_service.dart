@@ -22,8 +22,8 @@ class LocalImageStorageService implements ImageStorageService {
   LocalImageStorageService({
     Directory Function()? rootDirectoryProvider,
     Uuid? uuid,
-  })  : _rootDirectoryProvider = rootDirectoryProvider,
-        _uuid = uuid ?? const Uuid();
+  }) : _rootDirectoryProvider = rootDirectoryProvider,
+       _uuid = uuid ?? const Uuid();
 
   final Directory Function()? _rootDirectoryProvider;
   final Uuid _uuid;
@@ -311,8 +311,9 @@ class LocalImageStorageService implements ImageStorageService {
       return 0;
     }
 
-    final normalizedReferenced =
-        referencedPaths.map((path) => p.normalize(path)).toSet();
+    final normalizedReferenced = referencedPaths
+        .map((path) => p.normalize(path))
+        .toSet();
 
     var deletedCount = 0;
     await for (final entity in imagesRoot.list(recursive: true)) {

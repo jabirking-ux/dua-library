@@ -104,10 +104,7 @@ class DuaImageSection {
 /// Supports both multiple uploaded images and manually typed text
 /// simultaneously.
 class DuaMixedSection {
-  const DuaMixedSection({
-    this.text = '',
-    this.images = const <DuaImage>[],
-  });
+  const DuaMixedSection({this.text = '', this.images = const <DuaImage>[]});
 
   final String text;
   final List<DuaImage> images;
@@ -115,10 +112,7 @@ class DuaMixedSection {
   bool get isEmpty => text.trim().isEmpty && images.isEmpty;
   bool get isNotEmpty => !isEmpty;
 
-  DuaMixedSection copyWith({
-    String? text,
-    List<DuaImage>? images,
-  }) {
+  DuaMixedSection copyWith({String? text, List<DuaImage>? images}) {
     return DuaMixedSection(
       text: text ?? this.text,
       images: images ?? this.images,

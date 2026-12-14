@@ -32,9 +32,11 @@ class Duas extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get notes => text().nullable()();
-  TextColumn get categoryId => text()
-      .nullable()
-      .references(Categories, #id, onDelete: KeyAction.setNull)();
+  TextColumn get categoryId => text().nullable().references(
+    Categories,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
 
   // Section 2 (The Meaning) and Section 3 (The Benefits) typed text.
@@ -87,15 +89,7 @@ class DuaImages extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(
-  tables: [
-    Categories,
-    Tags,
-    Duas,
-    DuaTags,
-    DuaImages,
-  ],
-)
+@DriftDatabase(tables: [Categories, Tags, Duas, DuaTags, DuaImages])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -104,11 +98,11 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (Migrator m) async {
-          await m.createAll();
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-      );
+    onCreate: (Migrator m) async {
+      await m.createAll();
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 }

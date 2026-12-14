@@ -24,9 +24,9 @@ class ZipBackupService implements BackupService {
     required DuaRepository repository,
     required ImageStorageService imageStorage,
     Directory Function()? tempDirectoryProvider,
-  })  : _repository = repository,
-        _imageStorage = imageStorage,
-        _tempDirectoryProvider = tempDirectoryProvider;
+  }) : _repository = repository,
+       _imageStorage = imageStorage,
+       _tempDirectoryProvider = tempDirectoryProvider;
 
   final DuaRepository _repository;
   final ImageStorageService _imageStorage;
@@ -163,10 +163,11 @@ class ZipBackupService implements BackupService {
     final incompatibilityReason = isCompatible
         ? null
         : 'Unsupported backup format version: $formatVersion '
-            '(supported: 1..${AppConstants.backupFormatVersion}).';
+              '(supported: 1..${AppConstants.backupFormatVersion}).';
 
-    final existingDuas =
-        await _repository.getDuas(const DuaFilter(limit: 1000000));
+    final existingDuas = await _repository.getDuas(
+      const DuaFilter(limit: 1000000),
+    );
     final existingIds = existingDuas.map((d) => d.id).toSet();
 
     var duplicateCount = 0;
@@ -203,8 +204,10 @@ class ZipBackupService implements BackupService {
       final manifest = decoded.manifest;
       final archive = decoded.archive;
 
-      final formatVersion =
-          _readInt(manifest['formatVersion'], 'formatVersion');
+      final formatVersion = _readInt(
+        manifest['formatVersion'],
+        'formatVersion',
+      );
       if (formatVersion < 1 ||
           formatVersion > AppConstants.backupFormatVersion) {
         throw BackupException(
@@ -265,8 +268,9 @@ class ZipBackupService implements BackupService {
 
       // If replace mode, clear existing library after validation succeeds.
       if (mode == RestoreMode.replace) {
-        final existingDuas =
-            await _repository.getDuas(const DuaFilter(limit: 1000000));
+        final existingDuas = await _repository.getDuas(
+          const DuaFilter(limit: 1000000),
+        );
         for (final dua in existingDuas) {
           await _repository.deleteDua(dua.id);
         }
@@ -327,8 +331,9 @@ class ZipBackupService implements BackupService {
       }
 
       // Restore Duas.
-      final currentDuas =
-          await _repository.getDuas(const DuaFilter(limit: 1000000));
+      final currentDuas = await _repository.getDuas(
+        const DuaFilter(limit: 1000000),
+      );
       final existingDuaIds = currentDuas.map((d) => d.id).toSet();
 
       var duasProcessed = 0;
@@ -351,13 +356,14 @@ class ZipBackupService implements BackupService {
         }
 
         final duaSectionMap =
-            rawDua['duaSection'] as Map<String, dynamic>? ?? <String, dynamic>{};
+            rawDua['duaSection'] as Map<String, dynamic>? ??
+            <String, dynamic>{};
         final meaningSectionMap =
             rawDua['meaningSection'] as Map<String, dynamic>? ??
-                <String, dynamic>{};
+            <String, dynamic>{};
         final benefitsSectionMap =
             rawDua['benefitsSection'] as Map<String, dynamic>? ??
-                <String, dynamic>{};
+            <String, dynamic>{};
 
         final duaImages = await _importSectionImages(
           imageIds: _extractImageIds(duaSectionMap['images']),
@@ -385,8 +391,9 @@ class ZipBackupService implements BackupService {
             duaImages.length + meaningImages.length + benefitsImages.length;
 
         final categoryId = rawDua['categoryId'] as String?;
-        final resolvedCategory =
-            categoryId != null ? categoryById[categoryId] : null;
+        final resolvedCategory = categoryId != null
+            ? categoryById[categoryId]
+            : null;
 
         final rawTagIds = rawDua['tagIds'] as List<dynamic>? ?? const [];
         final resolvedTags = <Tag>[
@@ -431,7 +438,8 @@ class ZipBackupService implements BackupService {
 
       return BackupResult(
         success: true,
-        message: 'Restored $duasProcessed Duas ($duasSkipped skipped) '
+        message:
+            'Restored $duasProcessed Duas ($duasSkipped skipped) '
             'and $imagesProcessed images.',
         archivePath: zipPath,
         duasProcessed: duasProcessed,
@@ -527,7 +535,7 @@ class ZipBackupService implements BackupService {
   }
 
   Future<({Archive archive, Map<String, dynamic> manifest})>
-      _readAndDecodeArchive(String zipPath) async {
+  _readAndDecodeArchive(String zipPath) async {
     final file = File(zipPath);
     if (!await file.exists()) {
       throw BackupException('Backup file not found at $zipPath');

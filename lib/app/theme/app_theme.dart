@@ -47,8 +47,9 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       brightness: brightness,
-      scaffoldBackgroundColor:
-          isDark ? const Color(0xFF0B0E10) : const Color(0xFFF5F6F8),
+      scaffoldBackgroundColor: isDark
+          ? const Color(0xFF0B0E10)
+          : const Color(0xFFF5F6F8),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,

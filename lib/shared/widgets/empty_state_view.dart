@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../app/theme/app_theme.dart';
 
 /// Polished empty state widget.
@@ -32,14 +33,12 @@ class EmptyStateView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  color: theme.colorScheme.primaryContainer.withValues(
+                    alpha: 0.35,
+                  ),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 40,
-                  color: theme.colorScheme.primary,
-                ),
+                child: Icon(icon, size: 40, color: theme.colorScheme.primary),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
@@ -74,11 +73,7 @@ class EmptyStateView extends StatelessWidget {
 
 /// Polished error state widget.
 class ErrorStateView extends StatelessWidget {
-  const ErrorStateView({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const ErrorStateView({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;

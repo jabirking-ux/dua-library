@@ -63,16 +63,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/duas/:id',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => DuaDetailScreen(
-        duaId: state.pathParameters['id']!,
-      ),
+      builder: (context, state) =>
+          DuaDetailScreen(duaId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/duas/:id/edit',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => DuaFormScreen(
-        duaId: state.pathParameters['id'],
-      ),
+      builder: (context, state) =>
+          DuaFormScreen(duaId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/categories',

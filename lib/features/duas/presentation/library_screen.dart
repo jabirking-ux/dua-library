@@ -38,8 +38,9 @@ class LibraryScreen extends ConsumerWidget {
             icon: const Icon(Icons.sort_rounded),
             initialValue: filter.sortOrder,
             onSelected: (order) {
-              ref.read(duaFilterProvider.notifier).state =
-                  filter.copyWith(sortOrder: order);
+              ref.read(duaFilterProvider.notifier).state = filter.copyWith(
+                sortOrder: order,
+              );
             },
             itemBuilder: (context) => DuaSortOrder.values
                 .map(
@@ -85,15 +86,16 @@ class LibraryScreen extends ConsumerWidget {
                     vertical: 6,
                   ),
                   itemCount: categories.length + 1,
-                  separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.xs),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(width: AppSpacing.xs),
                   itemBuilder: (context, index) {
                     if (index == 0) {
                       return FilterChip(
                         label: const Text('All'),
                         selected: filter.categoryId == null,
                         onSelected: (_) {
-                          ref.read(duaFilterProvider.notifier).state =
-                              filter.copyWith(clearCategory: true);
+                          ref.read(duaFilterProvider.notifier).state = filter
+                              .copyWith(clearCategory: true);
                         },
                       );
                     }
@@ -136,8 +138,8 @@ class LibraryScreen extends ConsumerWidget {
                     actionLabel: hasFilter ? 'Show All' : 'Add First Dua',
                     onAction: () {
                       if (hasFilter) {
-                        ref.read(duaFilterProvider.notifier).state =
-                            filter.copyWith(clearCategory: true);
+                        ref.read(duaFilterProvider.notifier).state = filter
+                            .copyWith(clearCategory: true);
                       } else {
                         context.push('/duas/new');
                       }

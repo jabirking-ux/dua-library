@@ -9,7 +9,9 @@ import '../../../shared/widgets/empty_state_view.dart';
 import '../../duas/domain/entities/dua.dart';
 
 final _favoritesProvider = FutureProvider<List<Dua>>((ref) async {
-  return ref.watch(duaRepositoryProvider).getDuas(
+  return ref
+      .watch(duaRepositoryProvider)
+      .getDuas(
         const DuaFilter(
           favoritesOnly: true,
           sortOrder: DuaSortOrder.recentlyUpdated,
@@ -27,9 +29,7 @@ class FavoritesScreen extends ConsumerWidget {
     final favoritesAsync = ref.watch(_favoritesProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Favorites'),
-      ),
+      appBar: AppBar(title: const Text('Favorites')),
       body: favoritesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorStateView(
@@ -50,14 +50,17 @@ class FavoritesScreen extends ConsumerWidget {
             child: ListView.separated(
               padding: const EdgeInsets.all(AppSpacing.md),
               itemCount: duas.length,
-              separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+              separatorBuilder: (_, __) =>
+                  const SizedBox(height: AppSpacing.sm),
               itemBuilder: (context, index) {
                 final dua = duas[index];
                 return DuaCard(
                   dua: dua,
                   onTap: () => context.push('/duas/${dua.id}'),
                   onToggleFavorite: () async {
-                    await ref.read(duaRepositoryProvider).toggleFavorite(dua.id);
+                    await ref
+                        .read(duaRepositoryProvider)
+                        .toggleFavorite(dua.id);
                     ref.invalidate(_favoritesProvider);
                     ref.invalidate(duaListProvider);
                     ref.invalidate(duaDetailProvider(dua.id));

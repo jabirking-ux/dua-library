@@ -18,10 +18,7 @@ import '../domain/entities/dua_section.dart';
 /// 2. The Meaning — images + multiline text
 /// 3. The Benefits — images + multiline text
 class DuaFormScreen extends ConsumerStatefulWidget {
-  const DuaFormScreen({
-    super.key,
-    this.duaId,
-  });
+  const DuaFormScreen({super.key, this.duaId});
 
   final String? duaId;
 
@@ -33,8 +30,8 @@ class DuaFormScreen extends ConsumerStatefulWidget {
 
 class _EditableImage {
   _EditableImage.existing(this.existing)
-      : pendingPath = null,
-        keyId = existing!.id;
+    : pendingPath = null,
+      keyId = existing!.id;
 
   _EditableImage.pending(this.pendingPath, this.keyId) : existing = null;
 
@@ -83,8 +80,9 @@ class _DuaFormScreenState extends ConsumerState<DuaFormScreen> {
   Future<void> _loadExistingDua() async {
     setState(() => _isLoading = true);
     try {
-      final dua =
-          await ref.read(duaRepositoryProvider).getDuaById(widget.duaId!);
+      final dua = await ref
+          .read(duaRepositoryProvider)
+          .getDuaById(widget.duaId!);
       if (dua != null && mounted) {
         _existingDua = dua;
         _titleController.text = dua.title;
@@ -111,9 +109,8 @@ class _DuaFormScreenState extends ConsumerState<DuaFormScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load Dua: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to load Dua: $e')));
       }
     } finally {
       if (mounted) {
@@ -146,9 +143,8 @@ class _DuaFormScreenState extends ConsumerState<DuaFormScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to pick images: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to pick images: $e')));
       }
     }
   }
@@ -225,8 +221,9 @@ class _DuaFormScreenState extends ConsumerState<DuaFormScreen> {
         }
       }
 
-      final selectedTags =
-          tags.where((t) => _selectedTagIds.contains(t.id)).toList();
+      final selectedTags = tags
+          .where((t) => _selectedTagIds.contains(t.id))
+          .toList();
 
       final duaImages = await _persistSectionImages(
         items: _duaImages,
@@ -297,9 +294,8 @@ class _DuaFormScreenState extends ConsumerState<DuaFormScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save Dua: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to save Dua: $e')));
       }
     } finally {
       if (mounted) {
@@ -375,9 +371,7 @@ class _DuaFormScreenState extends ConsumerState<DuaFormScreen> {
                     error: (e, _) => Text('Failed to load categories: $e'),
                     data: (categories) => DropdownButtonFormField<String?>(
                       value: _selectedCategoryId,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                      ),
+                      decoration: const InputDecoration(labelText: 'Category'),
                       items: [
                         const DropdownMenuItem<String?>(
                           value: null,
@@ -588,7 +582,10 @@ class _ImageSectionEditor extends StatelessWidget {
                 ),
                 FilledButton.tonalIcon(
                   onPressed: onPickImages,
-                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                  icon: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 18,
+                  ),
                   label: const Text('Add'),
                 ),
               ],

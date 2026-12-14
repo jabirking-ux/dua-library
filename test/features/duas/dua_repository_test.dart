@@ -65,10 +65,7 @@ void main() {
       tags: tags,
       isFavorite: isFavorite,
       duaSection: DuaImageSection(images: duaImages),
-      meaningSection: DuaMixedSection(
-        text: meaningText,
-        images: meaningImages,
-      ),
+      meaningSection: DuaMixedSection(text: meaningText, images: meaningImages),
       benefitsSection: DuaMixedSection(
         text: benefitsText,
         images: benefitsImages,
@@ -79,8 +76,7 @@ void main() {
   }
 
   group('Three-section model & CRUD', () {
-    test('persists Dua (images only), Meaning (text + images), Benefits (text + images)',
-        () async {
+    test('persists Dua (images only), Meaning (text + images), Benefits (text + images)', () async {
       final dua = makeDua(
         id: 'dua-1',
         title: 'Morning Supplication',
@@ -133,66 +129,80 @@ void main() {
       expect(await repo.getDuaById('dua-1'), isNull);
     });
 
-    test('duplicateDua clones metadata, text, and images with new IDs', () async {
-      final cat = await repo.createCategory('Daily');
-      final tag = await repo.createTag('Morning');
-      final source = makeDua(
-        id: 'dua-src',
-        title: 'Travel Dua',
-        category: cat,
-        tags: [tag],
-        isFavorite: true,
-        meaningText: 'Glory to Him who subjected this to us.',
-        benefitsText: 'Protection during travel.',
-        duaImages: [
-          makeImage(id: 'img-a', duaId: 'dua-src', section: DuaSectionType.dua),
-        ],
-      );
-      await repo.createDua(source);
+    test(
+      'duplicateDua clones metadata, text, and images with new IDs',
+      () async {
+        final cat = await repo.createCategory('Daily');
+        final tag = await repo.createTag('Morning');
+        final source = makeDua(
+          id: 'dua-src',
+          title: 'Travel Dua',
+          category: cat,
+          tags: [tag],
+          isFavorite: true,
+          meaningText: 'Glory to Him who subjected this to us.',
+          benefitsText: 'Protection during travel.',
+          duaImages: [
+            makeImage(
+              id: 'img-a',
+              duaId: 'dua-src',
+              section: DuaSectionType.dua,
+            ),
+          ],
+        );
+        await repo.createDua(source);
 
-      final copy = await repo.duplicateDua('dua-src');
-      expect(copy.id, isNot('dua-src'));
-      expect(copy.title, 'Travel Dua (Copy)');
-      expect(copy.isFavorite, isFalse);
-      expect(copy.category?.id, cat.id);
-      expect(copy.tags.map((t) => t.id), [tag.id]);
-      expect(copy.meaningSection.text, source.meaningSection.text);
-      expect(copy.benefitsSection.text, source.benefitsSection.text);
-      expect(copy.duaSection.images.length, 1);
-      expect(copy.duaSection.images.first.id, isNot('img-a'));
-      expect(copy.duaSection.images.first.duaId, copy.id);
-    });
+        final copy = await repo.duplicateDua('dua-src');
+        expect(copy.id, isNot('dua-src'));
+        expect(copy.title, 'Travel Dua (Copy)');
+        expect(copy.isFavorite, isFalse);
+        expect(copy.category?.id, cat.id);
+        expect(copy.tags.map((t) => t.id), [tag.id]);
+        expect(copy.meaningSection.text, source.meaningSection.text);
+        expect(copy.benefitsSection.text, source.benefitsSection.text);
+        expect(copy.duaSection.images.length, 1);
+        expect(copy.duaSection.images.first.id, isNot('img-a'));
+        expect(copy.duaSection.images.first.duaId, copy.id);
+      },
+    );
   });
 
   group('Category & Tag foreign key behavior', () {
-    test('deleting a category sets Dua.category to null without deleting Dua',
-        () async {
-      final cat = await repo.createCategory('Protection');
-      await repo.createDua(makeDua(id: 'dua-1', title: 'Ayat', category: cat));
+    test(
+      'deleting a category sets Dua.category to null without deleting Dua',
+      () async {
+        final cat = await repo.createCategory('Protection');
+        await repo.createDua(
+          makeDua(id: 'dua-1', title: 'Ayat', category: cat),
+        );
 
-      await repo.deleteCategory(cat.id);
+        await repo.deleteCategory(cat.id);
 
-      final fetched = await repo.getDuaById('dua-1');
-      expect(fetched, isNotNull);
-      expect(fetched!.category, isNull);
-    });
+        final fetched = await repo.getDuaById('dua-1');
+        expect(fetched, isNotNull);
+        expect(fetched!.category, isNull);
+      },
+    );
 
-    test('deleting a tag removes DuaTag association without deleting Dua',
-        () async {
-      final tag = await repo.createTag('Evening');
-      await repo.createDua(makeDua(id: 'dua-1', title: 'Evening Dua', tags: [tag]));
+    test(
+      'deleting a tag removes DuaTag association without deleting Dua',
+      () async {
+        final tag = await repo.createTag('Evening');
+        await repo.createDua(
+          makeDua(id: 'dua-1', title: 'Evening Dua', tags: [tag]),
+        );
 
-      await repo.deleteTag(tag.id);
+        await repo.deleteTag(tag.id);
 
-      final fetched = await repo.getDuaById('dua-1');
-      expect(fetched, isNotNull);
-      expect(fetched!.tags, isEmpty);
-    });
+        final fetched = await repo.getDuaById('dua-1');
+        expect(fetched, isNotNull);
+        expect(fetched!.tags, isEmpty);
+      },
+    );
   });
 
   group('Search, Filtering, Sorting & Pagination', () {
-    test('searchQuery matches title, meaning, benefits, category, tag — NEVER image paths',
-        () async {
+    test('searchQuery matches title, meaning, benefits, category, tag — NEVER image paths', () async {
       final cat = await repo.createCategory('Sleep');
       final tag = await repo.createTag('Sunnah');
       await repo.createDua(
@@ -214,15 +224,33 @@ void main() {
         ),
       );
 
-      expect((await repo.getDuas(const DuaFilter(searchQuery: 'sleeping'))).length, 1);
-      expect((await repo.getDuas(const DuaFilter(searchQuery: 'die and live'))).length, 1);
-      expect((await repo.getDuas(const DuaFilter(searchQuery: 'peaceful'))).length, 1);
-      expect((await repo.getDuas(const DuaFilter(searchQuery: 'sleep'))).length, 1);
-      expect((await repo.getDuas(const DuaFilter(searchQuery: 'sunnah'))).length, 1);
+      expect(
+        (await repo.getDuas(const DuaFilter(searchQuery: 'sleeping'))).length,
+        1,
+      );
+      expect(
+        (await repo.getDuas(const DuaFilter(searchQuery: 'die and live')))
+            .length,
+        1,
+      );
+      expect(
+        (await repo.getDuas(const DuaFilter(searchQuery: 'peaceful'))).length,
+        1,
+      );
+      expect(
+        (await repo.getDuas(const DuaFilter(searchQuery: 'sleep'))).length,
+        1,
+      );
+      expect(
+        (await repo.getDuas(const DuaFilter(searchQuery: 'sunnah'))).length,
+        1,
+      );
 
       // Must NEVER match image path
       expect(
-        (await repo.getDuas(const DuaFilter(searchQuery: 'secret_image_token'))),
+        (await repo.getDuas(
+          const DuaFilter(searchQuery: 'secret_image_token'),
+        )),
         isEmpty,
       );
     });
@@ -276,16 +304,25 @@ void main() {
   });
 
   group('Image operations', () {
-    test('addImagesToSection, reorderSectionImages, removeImage, getAllReferencedImagePaths',
-        () async {
+    test('addImagesToSection, reorderSectionImages, removeImage, getAllReferencedImagePaths', () async {
       await repo.createDua(makeDua(id: 'dua-1', title: 'Test'));
 
       await repo.addImagesToSection(
         duaId: 'dua-1',
         section: DuaSectionType.dua,
         images: [
-          makeImage(id: 'i1', duaId: 'dua-1', section: DuaSectionType.dua, order: 0),
-          makeImage(id: 'i2', duaId: 'dua-1', section: DuaSectionType.dua, order: 1),
+          makeImage(
+            id: 'i1',
+            duaId: 'dua-1',
+            section: DuaSectionType.dua,
+            order: 0,
+          ),
+          makeImage(
+            id: 'i2',
+            duaId: 'dua-1',
+            section: DuaSectionType.dua,
+            order: 1,
+          ),
         ],
       );
 

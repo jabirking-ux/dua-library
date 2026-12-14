@@ -16,10 +16,7 @@ import 'full_screen_image_viewer.dart';
 /// 2. The Meaning (images + typed text)
 /// 3. The Benefits (images + typed text)
 class DuaDetailScreen extends ConsumerWidget {
-  const DuaDetailScreen({
-    super.key,
-    required this.duaId,
-  });
+  const DuaDetailScreen({super.key, required this.duaId});
 
   final String duaId;
 
@@ -80,20 +77,20 @@ class _DuaDetailBody extends ConsumerWidget {
 
   Future<void> _duplicateDua(BuildContext context, WidgetRef ref) async {
     try {
-      final duplicated =
-          await ref.read(duaRepositoryProvider).duplicateDua(dua.id);
+      final duplicated = await ref
+          .read(duaRepositoryProvider)
+          .duplicateDua(dua.id);
       ref.invalidate(duaListProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Duplicated "${dua.title}"')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Duplicated "${dua.title}"')));
         context.pushReplacement('/duas/${duplicated.id}');
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to duplicate Dua: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to duplicate Dua: $e')));
       }
     }
   }
@@ -129,16 +126,14 @@ class _DuaDetailBody extends ConsumerWidget {
       await ref.read(duaRepositoryProvider).deleteDua(dua.id);
       ref.invalidate(duaListProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Deleted "${dua.title}"')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Deleted "${dua.title}"')));
         context.pop();
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to delete Dua: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to delete Dua: $e')));
       }
     }
   }
@@ -169,7 +164,9 @@ class _DuaDetailBody extends ConsumerWidget {
         title: const Text('Dua Reader'),
         actions: [
           IconButton(
-            tooltip: dua.isFavorite ? 'Remove from favorites' : 'Add to favorites',
+            tooltip: dua.isFavorite
+                ? 'Remove from favorites'
+                : 'Add to favorites',
             icon: Icon(
               dua.isFavorite
                   ? Icons.favorite_rounded
@@ -419,10 +416,7 @@ class _EmptySectionNotice extends StatelessWidget {
 }
 
 class _ImageGalleryStrip extends StatelessWidget {
-  const _ImageGalleryStrip({
-    required this.images,
-    required this.onTapImage,
-  });
+  const _ImageGalleryStrip({required this.images, required this.onTapImage});
 
   final List<DuaImage> images;
   final ValueChanged<int> onTapImage;

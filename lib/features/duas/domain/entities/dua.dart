@@ -67,21 +67,13 @@ class Category {
 
 /// User-defined tag for cross-cutting Dua organization.
 class Tag {
-  const Tag({
-    required this.id,
-    required this.name,
-    required this.createdAt,
-  });
+  const Tag({required this.id, required this.name, required this.createdAt});
 
   final String id;
   final String name;
   final DateTime createdAt;
 
-  Tag copyWith({
-    String? id,
-    String? name,
-    DateTime? createdAt,
-  }) {
+  Tag copyWith({String? id, String? name, DateTime? createdAt}) {
     return Tag(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -163,11 +155,7 @@ class Dua {
 }
 
 /// Supported sort orders for Dua queries.
-enum DuaSortOrder {
-  recentlyAdded,
-  recentlyUpdated,
-  alphabetical,
-}
+enum DuaSortOrder { recentlyAdded, recentlyUpdated, alphabetical }
 
 /// Query filter for listing and searching Duas.
 class DuaFilter {

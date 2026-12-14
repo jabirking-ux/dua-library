@@ -83,10 +83,7 @@ class CategoriesScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _showCreateTagDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> _showCreateTagDialog(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
@@ -124,9 +121,7 @@ class CategoriesScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Categories & Tags'),
-      ),
+      appBar: AppBar(title: const Text('Categories & Tags')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [

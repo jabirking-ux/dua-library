@@ -23,8 +23,7 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor:
-            isError ? Theme.of(context).colorScheme.error : null,
+        backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
       ),
     );
   }
@@ -99,7 +98,9 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
             Text('Tags: ${preview.tagCount}'),
             Text('Images: ${preview.imageCount}'),
             if (preview.duplicateDuaCount > 0)
-              Text('Duplicates already in library: ${preview.duplicateDuaCount}'),
+              Text(
+                'Duplicates already in library: ${preview.duplicateDuaCount}',
+              ),
           ],
         ),
         actions: [
@@ -146,8 +147,9 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
       final repo = ref.read(duaRepositoryProvider);
       final storage = ref.read(imageStorageServiceProvider);
       final referencedPaths = await repo.getAllReferencedImagePaths();
-      final removedCount =
-          await storage.cleanupOrphanedFiles(referencedPaths.toSet());
+      final removedCount = await storage.cleanupOrphanedFiles(
+        referencedPaths.toSet(),
+      );
       _showSnackBar(
         removedCount == 0
             ? 'No orphaned image files found.'
@@ -164,9 +166,7 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Backup & Settings'),
-      ),
+      appBar: AppBar(title: const Text('Backup & Settings')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [

@@ -13,7 +13,9 @@ final _searchQueryProvider = StateProvider<String>((ref) => '');
 final _searchResultsProvider = FutureProvider<List<Dua>>((ref) async {
   final query = ref.watch(_searchQueryProvider).trim();
   if (query.isEmpty) return const <Dua>[];
-  return ref.watch(duaRepositoryProvider).getDuas(
+  return ref
+      .watch(duaRepositoryProvider)
+      .getDuas(
         DuaFilter(
           searchQuery: query,
           sortOrder: DuaSortOrder.recentlyUpdated,
@@ -52,9 +54,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final resultsAsync = ref.watch(_searchResultsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search'),
-      ),
+      appBar: AppBar(title: const Text('Search')),
       body: Column(
         children: [
           Padding(
@@ -71,7 +71,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ref.read(_searchQueryProvider.notifier).state = value;
               },
               decoration: InputDecoration(
-                hintText: 'Search titles, meanings, benefits, categories, tags…',
+                hintText:
+                    'Search titles, meanings, benefits, categories, tags…',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: query.isEmpty
                     ? null
@@ -91,8 +92,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ? const EmptyStateView(
                     icon: Icons.search_rounded,
                     title: 'Search your Dua Library',
-                    subtitle:
-                        'Find Duas by title, meaning text, benefits text, category, or tag.',
+                    subtitle: 'Find Duas by title, meaning text, benefits text, category, or tag.',
                   )
                 : resultsAsync.when(
                     loading: () =>

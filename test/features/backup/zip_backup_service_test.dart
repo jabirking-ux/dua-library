@@ -47,8 +47,7 @@ class InMemoryDuaRepository implements DuaRepository {
   }
 
   @override
-  Future<Dua> duplicateDua(String sourceId) async =>
-      throw UnimplementedError();
+  Future<Dua> duplicateDua(String sourceId) async => throw UnimplementedError();
 
   @override
   Future<Dua> toggleFavorite(String id) async => throw UnimplementedError();
@@ -158,15 +157,13 @@ class TempImageStorageService implements ImageStorageService {
     required String duaId,
     required DuaSectionType section,
     required int startingOrder,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   Future<DuaImage> duplicateStoredImage({
     required DuaImage source,
     required String targetDuaId,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   Future<void> deleteStoredImage(DuaImage image) async {}
@@ -235,60 +232,66 @@ void main() {
     return dua;
   }
 
-  test('exportLibrary and inspectBackup produce valid ZIP and preview',
-      () async {
-    final cat = await repo.createCategory('Morning');
-    final tag = await repo.createTag('Daily');
-    await seedDua(
-      id: 'dua-1',
-      title: 'Morning Dua',
-      category: cat,
-      tags: <Tag>[tag],
-    );
+  test(
+    'exportLibrary and inspectBackup produce valid ZIP and preview',
+    () async {
+      final cat = await repo.createCategory('Morning');
+      final tag = await repo.createTag('Daily');
+      await seedDua(
+        id: 'dua-1',
+        title: 'Morning Dua',
+        category: cat,
+        tags: <Tag>[tag],
+      );
 
-    final zipPath = p.join(tempDir.path, 'backup.zip');
-    final exportResult = await service.exportLibrary(destinationZipPath: zipPath);
+      final zipPath = p.join(tempDir.path, 'backup.zip');
+      final exportResult = await service.exportLibrary(
+        destinationZipPath: zipPath,
+      );
 
-    expect(exportResult.success, isTrue);
-    expect(exportResult.duasProcessed, 1);
-    expect(exportResult.imagesProcessed, 1);
-    expect(File(zipPath).existsSync(), isTrue);
+      expect(exportResult.success, isTrue);
+      expect(exportResult.duasProcessed, 1);
+      expect(exportResult.imagesProcessed, 1);
+      expect(File(zipPath).existsSync(), isTrue);
 
-    final preview = await service.inspectBackup(zipPath: zipPath);
-    expect(preview.isCompatible, isTrue);
-    expect(preview.formatVersion, AppConstants.backupFormatVersion);
-    expect(preview.duaCount, 1);
-    expect(preview.categoryCount, 1);
-    expect(preview.tagCount, 1);
-    expect(preview.imageCount, 1);
-    expect(preview.duplicateDuaCount, 1);
-  });
+      final preview = await service.inspectBackup(zipPath: zipPath);
+      expect(preview.isCompatible, isTrue);
+      expect(preview.formatVersion, AppConstants.backupFormatVersion);
+      expect(preview.duaCount, 1);
+      expect(preview.categoryCount, 1);
+      expect(preview.tagCount, 1);
+      expect(preview.imageCount, 1);
+      expect(preview.duplicateDuaCount, 1);
+    },
+  );
 
-  test('restoreBackup merge mode skips existing Duas and adds new ones',
-      () async {
-    final cat = await repo.createCategory('Morning');
-    await seedDua(id: 'dua-1', title: 'Dua 1', category: cat);
-    await seedDua(id: 'dua-2', title: 'Dua 2', category: cat);
+  test(
+    'restoreBackup merge mode skips existing Duas and adds new ones',
+    () async {
+      final cat = await repo.createCategory('Morning');
+      await seedDua(id: 'dua-1', title: 'Dua 1', category: cat);
+      await seedDua(id: 'dua-2', title: 'Dua 2', category: cat);
 
-    final zipPath = p.join(tempDir.path, 'backup.zip');
-    await service.exportLibrary(destinationZipPath: zipPath);
+      final zipPath = p.join(tempDir.path, 'backup.zip');
+      await service.exportLibrary(destinationZipPath: zipPath);
 
-    // Remove dua-2 from repo so only dua-1 remains as a duplicate.
-    await repo.deleteDua('dua-2');
-    expect(repo.duas.length, 1);
+      // Remove dua-2 from repo so only dua-1 remains as a duplicate.
+      await repo.deleteDua('dua-2');
+      expect(repo.duas.length, 1);
 
-    final result = await service.restoreBackup(
-      zipPath: zipPath,
-      mode: RestoreMode.merge,
-    );
+      final result = await service.restoreBackup(
+        zipPath: zipPath,
+        mode: RestoreMode.merge,
+      );
 
-    expect(result.success, isTrue);
-    expect(result.duasProcessed, 1);
-    expect(result.duasSkipped, 1);
-    expect(repo.duas.length, 2);
-    expect(repo.duas.containsKey('dua-1'), isTrue);
-    expect(repo.duas.containsKey('dua-2'), isTrue);
-  });
+      expect(result.success, isTrue);
+      expect(result.duasProcessed, 1);
+      expect(result.duasSkipped, 1);
+      expect(repo.duas.length, 2);
+      expect(repo.duas.containsKey('dua-1'), isTrue);
+      expect(repo.duas.containsKey('dua-2'), isTrue);
+    },
+  );
 
   test('restoreBackup replace mode replaces entire library', () async {
     await seedDua(id: 'dua-1', title: 'Backup Dua');
@@ -310,41 +313,45 @@ void main() {
     expect(repo.duas.containsKey('dua-1'), isTrue);
   });
 
-  test('rejects corrupt ZIP and incompatible formatVersion without mutating',
-      () async {
-    await seedDua(id: 'dua-existing', title: 'Existing');
+  test(
+    'rejects corrupt ZIP and incompatible formatVersion without mutating',
+    () async {
+      await seedDua(id: 'dua-existing', title: 'Existing');
 
-    final corruptZip = File(p.join(tempDir.path, 'corrupt.zip'));
-    await corruptZip.writeAsBytes(<int>[1, 2, 3, 4, 5]);
+      final corruptZip = File(p.join(tempDir.path, 'corrupt.zip'));
+      await corruptZip.writeAsBytes(<int>[1, 2, 3, 4, 5]);
 
-    await expectLater(
-      service.inspectBackup(zipPath: corruptZip.path),
-      throwsA(isA<BackupException>()),
-    );
+      await expectLater(
+        service.inspectBackup(zipPath: corruptZip.path),
+        throwsA(isA<BackupException>()),
+      );
 
-    // Incompatible version
-    final archive = Archive();
-    final badManifest = utf8.encode(jsonEncode(<String, dynamic>{
-      'formatVersion': 999,
-      'createdAt': DateTime.now().toUtc().toIso8601String(),
-      'categories': <dynamic>[],
-      'tags': <dynamic>[],
-      'duas': <dynamic>[],
-      'images': <dynamic>[],
-    }));
-    archive.addFile(
-      ArchiveFile('manifest.json', badManifest.length, badManifest),
-    );
-    final badZipPath = p.join(tempDir.path, 'bad_version.zip');
-    await File(badZipPath).writeAsBytes(ZipEncoder().encode(archive)!);
+      // Incompatible version
+      final archive = Archive();
+      final badManifest = utf8.encode(
+        jsonEncode(<String, dynamic>{
+          'formatVersion': 999,
+          'createdAt': DateTime.now().toUtc().toIso8601String(),
+          'categories': <dynamic>[],
+          'tags': <dynamic>[],
+          'duas': <dynamic>[],
+          'images': <dynamic>[],
+        }),
+      );
+      archive.addFile(
+        ArchiveFile('manifest.json', badManifest.length, badManifest),
+      );
+      final badZipPath = p.join(tempDir.path, 'bad_version.zip');
+      await File(badZipPath).writeAsBytes(ZipEncoder().encode(archive)!);
 
-    final preview = await service.inspectBackup(zipPath: badZipPath);
-    expect(preview.isCompatible, isFalse);
+      final preview = await service.inspectBackup(zipPath: badZipPath);
+      expect(preview.isCompatible, isFalse);
 
-    await expectLater(
-      service.restoreBackup(zipPath: badZipPath, mode: RestoreMode.replace),
-      throwsA(isA<BackupException>()),
-    );
-    expect(repo.duas.containsKey('dua-existing'), isTrue);
-  });
+      await expectLater(
+        service.restoreBackup(zipPath: badZipPath, mode: RestoreMode.replace),
+        throwsA(isA<BackupException>()),
+      );
+      expect(repo.duas.containsKey('dua-existing'), isTrue);
+    },
+  );
 }
