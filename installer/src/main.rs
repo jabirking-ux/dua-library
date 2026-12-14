@@ -21,7 +21,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, GetWindowTextW,
     MessageBoxW, PostQuitMessage, RegisterClassW, SendMessageW, SetWindowTextW, ShowWindow,
     TranslateMessage, BM_GETCHECK, BM_SETCHECK, BS_AUTOCHECKBOX, BS_DEFPUSHBUTTON,
-    BST_CHECKED, CW_USEDEFAULT, ES_AUTOHSCROLL, MB_ICONERROR, MB_OK, MSG, SW_SHOW,
+    CW_USEDEFAULT, ES_AUTOHSCROLL, MB_ICONERROR, MB_OK, MSG, SW_SHOW,
     WM_COMMAND, WM_CREATE, WM_DESTROY, WM_SETFONT, WNDCLASSW, WS_BORDER, WS_CAPTION,
     WS_CHILD, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
 };
@@ -33,6 +33,7 @@ const ID_BTN_BROWSE: usize = 101;
 const ID_CHK_DESKTOP: usize = 102;
 const ID_BTN_INSTALL: usize = 103;
 const ID_BTN_CLOSE: usize = 104;
+const BST_CHECKED: usize = 1;
 
 static mut HWND_PATH_EDIT: HWND = null_mut();
 static mut HWND_BROWSE_BTN: HWND = null_mut();
@@ -340,7 +341,7 @@ unsafe extern "system" fn wnd_proc(
                     PostQuitMessage(0);
                 } else {
                     let mut buf = [0u16; MAX_PATH as usize];
-                    GetWindowTextW(HWND_PATH_EDIT, buf.as_mut_ptr(), MAX_PATH);
+                    GetWindowTextW(HWND_PATH_EDIT, buf.as_mut_ptr(), MAX_PATH as i32);
                     let dir_str = from_wide(&buf).trim().to_string();
                     if dir_str.is_empty() {
                         let msg = to_wide("Please select an installation folder.");
