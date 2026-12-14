@@ -136,6 +136,7 @@ pub struct DuaLibraryApp {
     data_dir: PathBuf,
     theme: ThemeMode,
     include_prerelease: bool,
+    auto_install_updates: bool,
     view: ActiveView,
     last_tab: NavTab,
 
@@ -167,6 +168,7 @@ impl DuaLibraryApp {
             data_dir,
             theme: ThemeMode::System,
             include_prerelease: false,
+            auto_install_updates: false,
             view: ActiveView::Tab(NavTab::Library),
             last_tab: NavTab::Library,
             categories: Vec::new(),
