@@ -1,0 +1,100 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use chrono::Utc;
+use image::GenericImageView;
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+use crate::models::{DuaImage, DuaSectionType};
+
+const SUPPORTED_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp", "heic", "heif"];
+
+pub fn import_image_file(
+    app_data_dir: &Path,
+    source_path: &str,
+    dua_id: &str,
+    section: DuaSectionType,
+    display_order: i64,
+) -> Result<DuaImage, String> {
+    let src = Path::new(source_path);
+    if !src.exists() {
+        return Err(format!("Source image not found: {source_path}"));
+    }
+
+    let ext = src
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_lowercase())
+        .unwrap_or_default();
+
+    if !SUPPORTED_EXTS.contains(&ext.as_str()) {
+        return Err(format!("Unsupported image format: .{ext}"));
+    }
+
+    let bytes = fs::read(src).map_err(|e| format!("Failed to read image: {e}"))?;
+    let file_size_bytes = bytes.len() as i64;
+    let checksum_sha256 = hex::encode(Sha256::digest(&bytes));
+
+    let id = format!("img_{}", Uuid::new_v4());
+    let originals_dir = app_data_dir
+        .join("dua_images")
+        .join("originals")
+        .join(dua_id)
+        .join(section.as_str());
+    fs::create_dir_all(&originals_dir).map_err(|e| e.to_string())?;
+
+    let original_path = originals_dir.join(format!("{id}.{ext}"));
+    fs::write(&original_path, &bytes).map_err(|e| e.to_string())?;
+
+    let (width, height, thumbnail_uri) = match image::load_from_memory(&bytes) {
+        Ok(img) => {
+            let (w, h) = img.dimensions();
+            let thumbs_dir = app_data_dir
+                .join("dua_images")
+                .join("thumbnails")
+                .join(dua_id)
+                .join(section.as_str());
+            let _ = fs::create_dir_all(&thumbs_dir);
+            let thumb_path = thumbs_dir.join(format!("{id}.jpg"));
+            let thumb = img.thumbnail(400, 400);
+            let thumb_uri = if thumb.save(&thumb_path).is_ok() {
+                Some(thumb_path.to_string_lossy().to_string())
+            } else {
+                None
+            };
+            (Some(w as i64), Some(h as i64), thumb_uri)
+        }
+        Err(_) => (None, None, None),
+    };
+
+    let mime_type = match ext.as_str() {
+        "png" => "image/png",
+        "webp" => "image/webp",
+        "heic" | "heif" => "image/heic",
+        _ => "image/jpeg",
+    }
+    .to_string();
+
+    Ok(DuaImage {
+        id,
+        dua_id: dua_id.to_string(),
+        section,
+        original_uri: original_path.to_string_lossy().to_string(),
+        thumbnail_uri,
+        display_order,
+        mime_type,
+        file_size_bytes,
+        width,
+        height,
+        checksum_sha256,
+        created_at: Utc::now().to_rfc3339(),
+    })
+}
+
+pub fn delete_image_files(original_uri: &str, thumbnail_uri: Option<&str>) {
+    let _ = fs::remove_file(PathBuf::from(original_uri));
+    if let Some(thumb) = thumbnail_uri {
+        let _ = fs::remove_file(PathBuf::from(thumb));
+    }
+}
