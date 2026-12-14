@@ -12,7 +12,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import * as Crypto from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +23,6 @@ import {
 } from '@/features/duas/types/dua';
 import { useDuaStore } from '@/features/duas/store/useDuaStore';
 import { validateDuaInput } from '@/features/duas/validation/duaValidation';
-import { imageStorageService } from '@/core/storage/imageStorageService';
 import { SvgIcon } from '@/shared/components/SvgIcon';
 import { useTheme } from '@/shared/theme/ThemeProvider';
 import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
@@ -38,6 +36,10 @@ interface DraftImage {
   localKey: string;
   uri: string;
   stored?: DuaImage;
+  webFile?: {
+    bytes: number[];
+    ext: string;
+  };
 }
 
 function toDraftImages(images: DuaImage[]): DraftImage[] {
@@ -114,29 +116,93 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
   }, []);
 
   const pickImagesForSection = useCallback(async (section: DuaSectionType) => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        'Permission Required',
-        'Please allow access to your photo library to attach images.',
-      );
-      return;
+    let picked: DraftImage[] = [];
+
+    if (Platform.OS === 'web') {
+      picked = await new Promise<DraftImage[]>((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.multiple = true;
+        input.style.display = 'none';
+
+        const cleanup = () => {
+          if (input.parentNode) {
+            input.parentNode.removeChild(input);
+          }
+        };
+
+        input.onchange = async () => {
+          const files = Array.from(input.files ?? []);
+          if (files.length === 0) {
+            cleanup();
+            resolve([]);
+            return;
+          }
+
+          try {
+            const drafts: DraftImage[] = await Promise.all(
+              files.map(async (file) => {
+                const buf = await file.arrayBuffer();
+                const extMatch = file.name.split('.').pop()?.toLowerCase();
+                const ext = extMatch && extMatch.length <= 5 ? extMatch : 'png';
+                const previewUri = URL.createObjectURL(file);
+                return {
+                  localKey: `${Crypto.randomUUID()}-${file.name}`,
+                  uri: previewUri,
+                  webFile: {
+                    bytes: Array.from(new Uint8Array(buf)),
+                    ext,
+                  },
+                };
+              }),
+            );
+            cleanup();
+            resolve(drafts);
+          } catch {
+            cleanup();
+            resolve([]);
+          }
+        };
+
+        input.oncancel = () => {
+          cleanup();
+          resolve([]);
+        };
+
+        document.body.appendChild(input);
+        input.click();
+      });
+    } else {
+      const ImagePicker = await import('expo-image-picker');
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Permission Required',
+          'Please allow access to your photo library to attach images.',
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        quality: 1,
+      });
+
+      if (result.canceled || result.assets.length === 0) {
+        return;
+      }
+
+      picked = result.assets.map((asset) => ({
+        localKey: `${Crypto.randomUUID()}-${asset.uri}`,
+        uri: asset.uri,
+      }));
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      quality: 1,
-    });
-
-    if (result.canceled || result.assets.length === 0) {
+    if (picked.length === 0) {
       return;
     }
-
-    const picked: DraftImage[] = result.assets.map((asset) => ({
-      localKey: `${Crypto.randomUUID()}-${asset.uri}`,
-      uri: asset.uri,
-    }));
 
     if (section === 'dua') {
       setDuaImages((prev) => [...prev, ...picked]);
@@ -195,6 +261,51 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
     duaId: string,
     section: DuaSectionType,
   ): Promise<DuaImage[]> => {
+    if (Platform.OS === 'web') {
+      const resolved: DuaImage[] = [];
+      const isTauri =
+        typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+      const invoke = isTauri
+        ? (await import('@tauri-apps/api/core')).invoke
+        : null;
+
+      for (let index = 0; index < drafts.length; index += 1) {
+        const draft = drafts[index];
+        if (!draft) continue;
+        if (draft.stored) {
+          resolved.push({ ...draft.stored, displayOrder: index });
+        } else if (draft.webFile && invoke) {
+          const imported = await invoke<DuaImage>('import_image_bytes_cmd', {
+            bytes: draft.webFile.bytes,
+            ext: draft.webFile.ext,
+            duaId,
+            section,
+            displayOrder: index,
+          });
+          resolved.push({ ...imported, displayOrder: index });
+        } else {
+          resolved.push({
+            id: Crypto.randomUUID(),
+            duaId,
+            section,
+            originalUri: draft.uri,
+            thumbnailUri: draft.uri,
+            mimeType: draft.webFile ? `image/${draft.webFile.ext}` : 'image/png',
+            fileSizeBytes: draft.webFile?.bytes.length ?? 0,
+            width: 0,
+            height: 0,
+            displayOrder: index,
+            checksumSha256: '',
+            createdAt: new Date().toISOString(),
+          });
+        }
+      }
+      return resolved;
+    }
+
+    const { imageStorageService } = await import(
+      '@/core/storage/imageStorageService'
+    );
     const newDrafts = drafts.filter((d) => !d.stored);
     const imported =
       newDrafts.length > 0
@@ -286,7 +397,10 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
         ? await updateDua(duaPayload)
         : await createDua(duaPayload);
 
-      if (removedStoredImages.length > 0) {
+      if (removedStoredImages.length > 0 && Platform.OS !== 'web') {
+        const { imageStorageService } = await import(
+          '@/core/storage/imageStorageService'
+        );
         await Promise.all(
           removedStoredImages.map((img) =>
             imageStorageService.deleteStoredImage(img),
