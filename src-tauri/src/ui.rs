@@ -612,12 +612,49 @@ impl eframe::App for DuaLibraryApp {
         }
 
         // Left navigation rail
+        let is_mobile = cfg!(target_os = "android") || ctx.screen_rect().width() < 680.0;
         let is_dark_bg = pal.bg.r() < 128;
         let rail_bg = if is_dark_bg {
             Color32::from_rgb(18, 24, 22)
         } else {
             Color32::from_rgb(248, 249, 248)
         };
+        if is_mobile {
+            egui::TopBottomPanel::bottom("mobile_nav")
+                .frame(
+                    egui::Frame::none()
+                        .fill(rail_bg)
+                        .stroke(Stroke::new(1.0_f32, pal.border))
+                        .inner_margin(Margin::symmetric(8.0, 8.0)),
+                )
+                .show(ctx, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (tab, label) in [
+                            (NavTab::Library, "Library"),
+                            (NavTab::Search, "Search"),
+                            (NavTab::Favorites, "Favorites"),
+                            (NavTab::Categories, "Tags"),
+                            (NavTab::Backup, "Backup"),
+                        ] {
+                            let active = matches!(&self.view, ActiveView::Tab(t) if *t == tab);
+                            let btn = egui::Button::new(
+                                RichText::new(label)
+                                    .size(12.5)
+                                    .strong()
+                                    .color(if active { pal.accent_text } else { pal.text }),
+                            )
+                            .fill(if active { pal.accent } else { pal.surface_alt })
+                            .stroke(Stroke::NONE)
+                            .rounding(Rounding::same(12.0));
+                            if ui.add(btn).clicked() {
+                                self.last_tab = tab;
+                                self.view = ActiveView::Tab(tab);
+                                self.refresh_duas();
+                            }
+                        }
+                    });
+                });
+        } else {
         egui::SidePanel::left("nav_rail")
             .exact_width(220.0)
             .resizable(false)
@@ -801,6 +838,8 @@ impl eframe::App for DuaLibraryApp {
             });
 
         // Main content area
+        }
+
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::none()
