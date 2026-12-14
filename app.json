@@ -13,6 +13,9 @@
         "backgroundColor": "#1F6E5C"
       }
     },
+    "web": {
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "expo-sqlite"
