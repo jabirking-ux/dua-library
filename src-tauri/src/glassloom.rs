@@ -1,6 +1,7 @@
 use eframe::egui::{self, Color32, Margin, Rounding, Stroke};
 
 /// Glassloom material strength presets ported to egui.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GlassStrength {
     Clear,

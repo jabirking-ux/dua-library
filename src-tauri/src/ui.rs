@@ -855,7 +855,9 @@ impl DuaLibraryApp {
         let mut open_id: Option<String> = None;
         let mut toggle_fav_id: Option<String> = None;
 
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
             let avail_w = ui.available_width();
             let cols = if avail_w >= 820.0 { 2 } else { 1 };
             let gap = 14.0;
@@ -1065,7 +1067,9 @@ impl DuaLibraryApp {
         });
 
         ui.add(egui::Separator::default().spacing(12.0));
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
             let col_w = ui.available_width().min(760.0);
             ui.vertical_centered(|ui| {
                 ui.allocate_ui_with_layout(
@@ -1281,7 +1285,9 @@ impl DuaLibraryApp {
         });
 
         ui.add(egui::Separator::default().spacing(12.0));
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
             ui.label("Title *");
             ui.add(
                 egui::TextEdit::singleline(&mut self.editor.title)
@@ -1539,7 +1545,9 @@ impl DuaLibraryApp {
         );
         ui.add_space(14.0);
 
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
             let col_w = ui.available_width().min(680.0);
             ui.vertical_centered(|ui| {
                 ui.allocate_ui_with_layout(
