@@ -617,7 +617,7 @@ impl eframe::App for DuaLibraryApp {
             .resizable(false)
             .frame(
                 egui::Frame::none()
-                    .fill(pal.surface)
+                    .fill(pal.surface_alt)
                     .stroke(Stroke::new(1.0_f32, pal.border))
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
