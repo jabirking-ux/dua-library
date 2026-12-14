@@ -612,13 +612,19 @@ impl eframe::App for DuaLibraryApp {
         }
 
         // Left navigation rail
+        let is_dark_bg = pal.bg.r() < 128;
+        let rail_bg = if is_dark_bg {
+            Color32::from_rgb(18, 24, 22)
+        } else {
+            Color32::from_rgb(248, 249, 248)
+        };
         egui::SidePanel::left("nav_rail")
             .exact_width(220.0)
             .resizable(false)
             .frame(
                 egui::Frame::none()
-                    .fill(pal.surface_alt)
-                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .fill(rail_bg)
+                    .stroke(Stroke::NONE)
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
             .show(ctx, |ui| {
