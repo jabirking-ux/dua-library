@@ -179,6 +179,7 @@ pub struct DuaLibraryApp {
 
     backup_preview: Option<(String, BackupPreview)>,
     status_message: Option<(String, bool)>,
+    update_rx: Option<Receiver<(String, bool)>>,
 }
 
 impl DuaLibraryApp {
