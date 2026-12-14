@@ -91,6 +91,25 @@ fn delete_tag_cmd(state: State<AppState>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn import_image_bytes_cmd(
+    state: State<AppState>,
+    bytes: Vec<u8>,
+    ext: String,
+    dua_id: String,
+    section: DuaSectionType,
+    display_order: i64,
+) -> Result<DuaImage, String> {
+    storage::import_image_bytes(
+        &state.app_data_dir,
+        &bytes,
+        &ext,
+        &dua_id,
+        section,
+        display_order,
+    )
+}
+
+#[tauri::command]
 fn import_image_cmd(
     state: State<AppState>,
     source_path: String,
@@ -172,6 +191,7 @@ pub fn run() {
             create_tag_cmd,
             delete_tag_cmd,
             import_image_cmd,
+            import_image_bytes_cmd,
             delete_image_files_cmd,
             export_library_zip_cmd,
             inspect_backup_zip_cmd,
