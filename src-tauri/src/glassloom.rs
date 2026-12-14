@@ -29,18 +29,10 @@ impl GlassStrength {
         };
         Stroke::new(1.0_f32, color)
     }
-
-    pub fn inner_highlight(self, is_dark: bool) -> Color32 {
-        if is_dark {
-            Color32::from_rgba_unmultiplied(255, 255, 255, 18)
-        } else {
-            Color32::from_rgba_unmultiplied(255, 255, 255, 190)
-        }
-    }
 }
 
-/// Renders a Glassloom-style Liquid Glass surface with translucent fill,
-/// outer rim border, and subtle inner specular highlight.
+/// Renders a Glassloom-style Liquid Glass surface with translucent fill
+/// and a subtle 1.0px rim border.
 pub fn glass_surface<R>(
     ui: &mut egui::Ui,
     is_dark: bool,
@@ -49,20 +41,10 @@ pub fn glass_surface<R>(
     padding: Margin,
     add_contents: impl FnOnce(&mut egui::Ui) -> R,
 ) -> egui::InnerResponse<R> {
-    let resp = egui::Frame::none()
+    egui::Frame::none()
         .fill(strength.fill(is_dark))
         .stroke(strength.rim_stroke(is_dark))
         .rounding(Rounding::same(rounding))
         .inner_margin(padding)
-        .show(ui, add_contents);
-
-    let inner_rect = resp.response.rect.shrink(1.0);
-    if inner_rect.is_positive() {
-        ui.painter().rect_stroke(
-            inner_rect,
-            Rounding::same((rounding - 1.0).max(0.0)),
-            Stroke::new(0.75_f32, strength.inner_highlight(is_dark)),
-        );
-    }
-    resp
+        .show(ui, add_contents)
 }

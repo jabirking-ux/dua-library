@@ -1003,8 +1003,8 @@ impl DuaLibraryApp {
                                     ui,
                                     pal.is_dark,
                                     crate::glassloom::GlassStrength::Regular,
-                                    14.0,
-                                    Margin::same(18.0),
+                                    12.0,
+                                    Margin::same(16.0),
                                     |ui| {
                                         ui.set_width(ui.available_width());
                                         ui.horizontal(|ui| {
@@ -1342,17 +1342,11 @@ impl DuaLibraryApp {
             ui,
             is_dark,
             crate::glassloom::GlassStrength::Regular,
-            14.0,
-            Margin::same(18.0),
+            12.0,
+            Margin::same(16.0),
             |ui| {
-                egui::Frame::none()
-                    .fill(pal.accent_soft)
-                    .rounding(Rounding::same(10.0))
-                    .inner_margin(Margin::symmetric(10.0, 4.0))
-                    .show(ui, |ui| {
-                        ui.label(RichText::new(title).size(13.0).strong().color(pal.accent));
-                    });
-                ui.add_space(12.0);
+                ui.label(RichText::new(title).size(13.0).strong().color(pal.accent));
+                ui.add_space(10.0);
                 add_contents(ui);
             },
         );
@@ -1849,7 +1843,7 @@ impl DuaLibraryApp {
                         .fill(pal.surface_alt)
                         .stroke(Stroke::new(1.0_f32, pal.border))
                         .rounding(Rounding::same(12.0))
-                        .inner_margin(Margin::same(14.0))
+                        .inner_margin(Margin::same(16.0))
                         .show(ui, |ui| {
                             ui.label(RichText::new("Backup Preview").strong().size(15.0));
                             ui.label(format!(
@@ -1977,8 +1971,8 @@ impl DuaLibraryApp {
                 egui::Frame::none()
                     .fill(pal.surface)
                     .stroke(Stroke::new(1.0_f32, pal.border))
-                    .rounding(Rounding::same(16.0))
-                    .inner_margin(Margin::same(18.0)),
+                    .rounding(Rounding::same(12.0))
+                    .inner_margin(Margin::same(16.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
