@@ -151,7 +151,27 @@ struct ImageViewerState {
     uri: String,
     title: String,
     zoom: f32,
+    target_zoom: f32,
     pan: Vec2,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum QuickFilter {
+    All,
+    HasImages,
+    HasMeaning,
+    HasBenefits,
+}
+
+impl QuickFilter {
+    fn label(&self) -> &'static str {
+        match self {
+            QuickFilter::All => "All",
+            QuickFilter::HasImages => "With Images",
+            QuickFilter::HasMeaning => "With Meaning",
+            QuickFilter::HasBenefits => "With Benefits",
+        }
+    }
 }
 
 pub struct DuaLibraryApp {
@@ -170,6 +190,10 @@ pub struct DuaLibraryApp {
     selected_category_id: Option<String>,
     sort_order: SortOrder,
     search_query: String,
+    quick_filter: QuickFilter,
+    reader_font_scale: f32,
+    command_palette_open: bool,
+    command_palette_query: String,
 
     new_category_name: String,
     renaming_category_id: Option<String>,
@@ -212,6 +236,10 @@ impl DuaLibraryApp {
             selected_category_id: None,
             sort_order: SortOrder::RecentlyUpdated,
             search_query: String::new(),
+            quick_filter: QuickFilter::All,
+            reader_font_scale: 1.0,
+            command_palette_open: false,
+            command_palette_query: String::new(),
             new_category_name: String::new(),
             renaming_category_id: None,
             renaming_category_name: String::new(),
@@ -565,6 +593,22 @@ impl eframe::App for DuaLibraryApp {
         }
         let pal = self.apply_theme(ctx);
 
+        // Global keyboard shortcuts
+        if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::K)) {
+            self.command_palette_open = !self.command_palette_open;
+            self.command_palette_query.clear();
+        }
+        if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::N)) {
+            self.open_editor_new();
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if self.image_viewer.is_some() {
+                self.image_viewer = None;
+            } else if self.command_palette_open {
+                self.command_palette_open = false;
+            }
+        }
+
         // Left navigation rail
         egui::SidePanel::left("nav_rail")
             .exact_width(220.0)
@@ -715,23 +759,38 @@ impl eframe::App for DuaLibraryApp {
         // Full-resolution Image Viewer Modal
         if let Some(mut viewer) = self.image_viewer.take() {
             let mut open = true;
+            viewer.zoom = ctx.animate_value_with_time(
+                egui::Id::new("image_viewer_zoom"),
+                viewer.target_zoom,
+                0.16,
+            );
             egui::Window::new(&viewer.title)
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(true)
-                .default_size([820.0, 620.0])
+                .default_size([860.0, 640.0])
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         if ui.button("Zoom -").clicked() {
-                            viewer.zoom = (viewer.zoom - 0.25).max(0.25);
+                            viewer.target_zoom = (viewer.target_zoom - 0.25).max(0.25);
                         }
-                        ui.label(format!("{:.0}%", viewer.zoom * 100.0));
+                        ui.label(
+                            RichText::new(format!("{:.0}%", viewer.target_zoom * 100.0))
+                                .strong()
+                                .color(pal.accent),
+                        );
                         if ui.button("Zoom +").clicked() {
-                            viewer.zoom = (viewer.zoom + 0.25).min(5.0);
+                            viewer.target_zoom = (viewer.target_zoom + 0.25).min(5.0);
+                        }
+                        ui.separator();
+                        for (lbl, z) in [("100%", 1.0), ("150%", 1.5), ("200%", 2.0)] {
+                            if ui.selectable_label((viewer.target_zoom - z).abs() < 0.05, lbl).clicked() {
+                                viewer.target_zoom = z;
+                            }
                         }
                         if ui.button("Reset").clicked() {
-                            viewer.zoom = 1.0;
+                            viewer.target_zoom = 1.0;
                             viewer.pan = Vec2::ZERO;
                         }
                     });
@@ -748,6 +807,11 @@ impl eframe::App for DuaLibraryApp {
             if open {
                 self.image_viewer = Some(viewer);
             }
+        }
+
+        // Command Palette Modal (Ctrl+K)
+        if self.command_palette_open {
+            self.render_command_palette(ctx, &pal);
         }
     }
 }
@@ -796,6 +860,10 @@ impl DuaLibraryApp {
 
         if !favorites_only {
             ui.add_space(10.0);
+            self.render_stats_strip(ui, pal);
+            ui.add_space(10.0);
+            self.render_quick_filter_bar(ui, pal);
+            ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 let all_selected = self.selected_category_id.is_none();
                 if ui
@@ -885,7 +953,27 @@ impl DuaLibraryApp {
             return;
         }
 
-        let duas = self.duas.clone();
+        let duas: Vec<Dua> = self
+            .duas
+            .iter()
+            .filter(|d| match self.quick_filter {
+                QuickFilter::All => true,
+                QuickFilter::HasImages => {
+                    !d.dua_section.images.is_empty()
+                        || !d.meaning_section.images.is_empty()
+                        || !d.benefits_section.images.is_empty()
+                }
+                QuickFilter::HasMeaning => {
+                    !d.meaning_section.text.trim().is_empty()
+                        || !d.meaning_section.images.is_empty()
+                }
+                QuickFilter::HasBenefits => {
+                    !d.benefits_section.text.trim().is_empty()
+                        || !d.benefits_section.images.is_empty()
+                }
+            })
+            .cloned()
+            .collect();
         let mut open_id: Option<String> = None;
         let mut toggle_fav_id: Option<String> = None;
 
@@ -1104,6 +1192,18 @@ impl DuaLibraryApp {
                         self.refresh_duas();
                     }
                 }
+                ui.separator();
+                if ui.small_button("A+").clicked() {
+                    self.reader_font_scale = (self.reader_font_scale + 0.1).min(1.6);
+                }
+                ui.label(
+                    RichText::new(format!("{:.0}%", self.reader_font_scale * 100.0))
+                        .size(12.0)
+                        .color(pal.text_muted),
+                );
+                if ui.small_button("A-").clicked() {
+                    self.reader_font_scale = (self.reader_font_scale - 0.1).max(0.8);
+                }
             });
         });
 
@@ -1285,6 +1385,7 @@ impl DuaLibraryApp {
                                 uri: img.original_uri.clone(),
                                 title: format!("{title} — Image {}", idx + 1),
                                 zoom: 1.0,
+                                target_zoom: 1.0,
                                 pan: Vec2::ZERO,
                             });
                         }
@@ -1848,9 +1949,293 @@ impl DuaLibraryApp {
                     }
                 }
             });
+
+            ui.add_space(12.0);
+            self.render_keyboard_shortcuts_card(ui, pal);
                     },
                 );
             });
+        });
+    }
+
+    fn render_command_palette(&mut self, ctx: &egui::Context, pal: &Palette) {
+        let mut open = self.command_palette_open;
+        let mut action_to_run: Option<String> = None;
+        let mut open_dua_id: Option<String> = None;
+        let mut switch_tab: Option<NavTab> = None;
+
+        egui::Window::new("Quick Jump & Commands")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .title_bar(false)
+            .fixed_size([520.0, 420.0])
+            .anchor(egui::Align2::CENTER_TOP, [0.0, 64.0])
+            .frame(
+                egui::Frame::none()
+                    .fill(pal.surface)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .rounding(Rounding::same(16.0))
+                    .inner_margin(Margin::same(18.0)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Quick Jump")
+                            .size(16.0)
+                            .strong()
+                            .color(pal.accent),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            RichText::new("Esc to close")
+                                .size(11.5)
+                                .color(pal.text_muted),
+                        );
+                    });
+                });
+                ui.add_space(8.0);
+                let resp = ui.add(
+                    egui::TextEdit::singleline(&mut self.command_palette_query)
+                        .hint_text("Type a Dua title, tab name, or command...")
+                        .desired_width(ui.available_width()),
+                );
+                resp.request_focus();
+                ui.add_space(10.0);
+                ui.separator();
+                ui.add_space(6.0);
+
+                let q = self.command_palette_query.trim().to_lowercase();
+                egui::ScrollArea::vertical()
+                    .max_height(310.0)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new("ACTIONS")
+                                .size(11.0)
+                                .strong()
+                                .color(pal.text_muted),
+                        );
+                        ui.add_space(4.0);
+                        for (id, label) in [
+                            ("new_dua", "+ New Dua (Ctrl+N)"),
+                            ("toggle_theme", "Cycle Theme (System / Light / Dark)"),
+                            ("refresh", "Refresh Library"),
+                        ] {
+                            if q.is_empty() || label.to_lowercase().contains(&q) {
+                                let btn = egui::Button::new(
+                                    RichText::new(label).size(13.0).color(pal.text),
+                                )
+                                .fill(pal.surface_alt)
+                                .stroke(Stroke::NONE)
+                                .rounding(Rounding::same(8.0))
+                                .min_size(Vec2::new(ui.available_width(), 32.0));
+                                if ui.add(btn).clicked() {
+                                    action_to_run = Some(id.to_string());
+                                }
+                                ui.add_space(4.0);
+                            }
+                        }
+
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new("NAVIGATION")
+                                .size(11.0)
+                                .strong()
+                                .color(pal.text_muted),
+                        );
+                        ui.add_space(4.0);
+                        for (tab, label) in [
+                            (NavTab::Library, "Go to Library"),
+                            (NavTab::Search, "Go to Search"),
+                            (NavTab::Favorites, "Go to Favorites"),
+                            (NavTab::Categories, "Go to Categories & Tags"),
+                            (NavTab::Backup, "Go to Backup & Settings"),
+                        ] {
+                            if q.is_empty() || label.to_lowercase().contains(&q) {
+                                let btn = egui::Button::new(
+                                    RichText::new(label).size(13.0).color(pal.text),
+                                )
+                                .fill(Color32::TRANSPARENT)
+                                .stroke(Stroke::NONE)
+                                .rounding(Rounding::same(8.0))
+                                .min_size(Vec2::new(ui.available_width(), 30.0));
+                                if ui.add(btn).clicked() {
+                                    switch_tab = Some(tab);
+                                }
+                            }
+                        }
+
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new("DUAS")
+                                .size(11.0)
+                                .strong()
+                                .color(pal.text_muted),
+                        );
+                        ui.add_space(4.0);
+                        let mut shown = 0;
+                        for dua in &self.duas {
+                            if q.is_empty() || dua.title.to_lowercase().contains(&q) {
+                                let btn = egui::Button::new(
+                                    RichText::new(&dua.title).size(13.0).color(pal.text),
+                                )
+                                .fill(Color32::TRANSPARENT)
+                                .stroke(Stroke::NONE)
+                                .rounding(Rounding::same(8.0))
+                                .min_size(Vec2::new(ui.available_width(), 30.0));
+                                if ui.add(btn).clicked() {
+                                    open_dua_id = Some(dua.id.clone());
+                                }
+                                shown += 1;
+                                if shown >= 12 {
+                                    break;
+                                }
+                            }
+                        }
+                    });
+            });
+
+        self.command_palette_open = open;
+        if let Some(act) = action_to_run {
+            self.command_palette_open = false;
+            match act.as_str() {
+                "new_dua" => self.open_editor_new(),
+                "toggle_theme" => {
+                    self.theme = match self.theme {
+                        ThemeMode::System => ThemeMode::Light,
+                        ThemeMode::Light => ThemeMode::Dark,
+                        ThemeMode::Dark => ThemeMode::System,
+                    };
+                    self.save_settings();
+                }
+                "refresh" => {
+                    self.refresh_all();
+                    self.set_status("Library refreshed", false);
+                }
+                _ => {}
+            }
+        }
+        if let Some(tab) = switch_tab {
+            self.command_palette_open = false;
+            self.last_tab = tab;
+            self.view = ActiveView::Tab(tab);
+            self.refresh_duas();
+        }
+        if let Some(id) = open_dua_id {
+            self.command_palette_open = false;
+            self.open_reader(&id);
+        }
+    }
+
+    fn render_stats_strip(&self, ui: &mut egui::Ui, pal: &Palette) {
+        let total = self.duas.len();
+        let favs = self.duas.iter().filter(|d| d.is_favorite).count();
+        let cats = self.categories.len();
+        let imgs: usize = self
+            .duas
+            .iter()
+            .map(|d| {
+                d.dua_section.images.len()
+                    + d.meaning_section.images.len()
+                    + d.benefits_section.images.len()
+            })
+            .sum();
+
+        crate::glassloom::glass_surface(
+            ui,
+            pal.is_dark,
+            crate::glassloom::GlassStrength::Clear,
+            12.0,
+            Margin::symmetric(16.0, 10.0),
+            |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    for (label, val) in [
+                        ("Total Duas", total.to_string()),
+                        ("Favorites", favs.to_string()),
+                        ("Categories", cats.to_string()),
+                        ("Images", imgs.to_string()),
+                    ] {
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new(val)
+                                    .size(15.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                            ui.label(
+                                RichText::new(label)
+                                    .size(12.5)
+                                    .color(pal.text_muted),
+                            );
+                        });
+                        ui.add_space(16.0);
+                    }
+                });
+            },
+        );
+    }
+
+    fn render_quick_filter_bar(&mut self, ui: &mut egui::Ui, pal: &Palette) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new("Filter:")
+                    .size(12.5)
+                    .color(pal.text_muted),
+            );
+            for f in [
+                QuickFilter::All,
+                QuickFilter::HasImages,
+                QuickFilter::HasMeaning,
+                QuickFilter::HasBenefits,
+            ] {
+                let active = self.quick_filter == f;
+                let btn = egui::Button::new(
+                    RichText::new(f.label())
+                        .size(12.0)
+                        .strong()
+                        .color(if active { pal.accent } else { pal.text_muted }),
+                )
+                .fill(if active {
+                    pal.accent_soft
+                } else {
+                    pal.surface_alt
+                })
+                .stroke(Stroke::NONE)
+                .rounding(Rounding::same(12.0))
+                .min_size(Vec2::new(0.0, 26.0));
+                if ui.add(btn).clicked() {
+                    self.quick_filter = f;
+                }
+            }
+        });
+    }
+
+    fn render_keyboard_shortcuts_card(&self, ui: &mut egui::Ui, pal: &Palette) {
+        Self::render_reader_section_card(ui, pal, "Keyboard Shortcuts", |ui| {
+            for (keys, desc) in [
+                ("Ctrl + K", "Open Quick Jump & Command Palette"),
+                ("Ctrl + N", "Create a New Dua"),
+                ("Esc", "Close active modal or palette"),
+            ] {
+                ui.horizontal(|ui| {
+                    egui::Frame::none()
+                        .fill(pal.surface_alt)
+                        .rounding(Rounding::same(6.0))
+                        .inner_margin(Margin::symmetric(8.0, 3.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(keys)
+                                    .size(12.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                        });
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(desc).size(13.0).color(pal.text));
+                });
+                ui.add_space(4.0);
+            }
         });
     }
 }
