@@ -1392,6 +1392,10 @@ impl DuaLibraryApp {
             // Card 2: Updates
             Self::render_reader_section_card(ui, pal, "Updates", |ui| {
                 ui.checkbox(&mut self.include_prerelease, "Include Pre-release builds");
+                ui.checkbox(
+                    &mut self.auto_install_updates,
+                    "Automatically install updates in the background when your not using the app",
+                );
                 ui.add_space(8.0);
                 if ui.button("Check for Updates").clicked() {
                     match updater::check_for_updates(self.include_prerelease) {
