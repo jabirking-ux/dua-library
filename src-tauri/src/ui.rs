@@ -80,6 +80,7 @@ enum ActiveView {
 }
 
 struct Palette {
+    is_dark: bool,
     bg: Color32,
     surface: Color32,
     surface_alt: Color32,
@@ -95,6 +96,7 @@ struct Palette {
 impl Palette {
     fn light() -> Self {
         Self {
+            is_dark: false,
             bg: Color32::from_rgb(0xF2, 0xF5, 0xF4),
             surface: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 226),
             surface_alt: Color32::from_rgba_unmultiplied(0xE8, 0xEE, 0xEC, 210),
@@ -110,6 +112,7 @@ impl Palette {
 
     fn dark() -> Self {
         Self {
+            is_dark: true,
             bg: Color32::from_rgb(0x0B, 0x0F, 0x0E),
             surface: Color32::from_rgba_unmultiplied(0x16, 0x1E, 0x1C, 218),
             surface_alt: Color32::from_rgba_unmultiplied(0x20, 0x2A, 0x27, 200),
@@ -562,22 +565,31 @@ impl eframe::App for DuaLibraryApp {
         }
         let pal = self.apply_theme(ctx);
 
-        // Top navigation header
-        egui::TopBottomPanel::top("top_header")
+        // Left navigation rail
+        egui::SidePanel::left("nav_rail")
+            .exact_width(220.0)
+            .resizable(false)
             .frame(
                 egui::Frame::none()
                     .fill(pal.surface)
-                    .inner_margin(Margin::symmetric(24.0, 12.0)),
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
+                ui.vertical(|ui| {
                     ui.label(
                         RichText::new("Dua Library")
-                            .size(18.0)
+                            .size(20.0)
                             .strong()
                             .color(pal.accent),
                     );
-                    ui.add_space(16.0);
+                    ui.add_space(2.0);
+                    ui.label(
+                        RichText::new("Personal Collection")
+                            .size(12.0)
+                            .color(pal.text_muted),
+                    );
+                    ui.add_space(20.0);
 
                     let nav_items = [
                         (NavTab::Library, "Library"),
@@ -587,52 +599,52 @@ impl eframe::App for DuaLibraryApp {
                         (NavTab::Backup, "Backup & Settings"),
                     ];
 
+                    let rail_w = ui.available_width();
                     for (tab, label) in nav_items {
                         let selected = match &self.view {
                             ActiveView::Tab(t) => *t == tab,
                             _ => self.last_tab == tab,
                         };
                         let btn = egui::Button::new(
-                            RichText::new(format!("  {label}  "))
+                            RichText::new(label)
                                 .size(13.5)
                                 .strong()
-                                .color(if selected { pal.accent_text } else { pal.text }),
+                                .color(if selected { pal.accent } else { pal.text }),
                         )
                         .fill(if selected {
-                            pal.accent
+                            pal.accent_soft
                         } else {
-                            pal.surface_alt
+                            Color32::TRANSPARENT
                         })
                         .stroke(Stroke::NONE)
-                        .rounding(Rounding::same(18.0))
-                        .min_size(Vec2::new(0.0, 34.0));
+                        .rounding(Rounding::same(10.0))
+                        .min_size(Vec2::new(rail_w, 36.0));
 
                         if ui.add(btn).clicked() {
                             self.last_tab = tab;
                             self.view = ActiveView::Tab(tab);
                             self.refresh_duas();
                         }
-                        ui.add_space(6.0);
+                        ui.add_space(4.0);
                     }
-
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let add_btn = egui::Button::new(
-                            RichText::new("  + Add Dua  ")
-                                .size(13.5)
-                                .strong()
-                                .color(pal.accent_text),
-                        )
-                        .fill(pal.accent)
-                        .stroke(Stroke::NONE)
-                        .rounding(Rounding::same(18.0))
-                        .min_size(Vec2::new(0.0, 34.0));
-                        if ui.add(add_btn).clicked() {
-                            self.open_editor_new();
-                        }
-                    });
                 });
-                ui.add_space(8.0);
-                ui.separator();
+
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
+                    let rail_w = ui.available_width();
+                    let add_btn = egui::Button::new(
+                        RichText::new("+ New Dua")
+                            .size(14.0)
+                            .strong()
+                            .color(pal.accent_text),
+                    )
+                    .fill(pal.accent)
+                    .stroke(Stroke::NONE)
+                    .rounding(Rounding::same(10.0))
+                    .min_size(Vec2::new(rail_w, 38.0));
+                    if ui.add(add_btn).clicked() {
+                        self.open_editor_new();
+                    }
+                });
             });
 
         // Main content area
@@ -728,19 +740,20 @@ impl DuaLibraryApp {
                     .strong()
                     .color(pal.text),
             );
+            ui.add_space(6.0);
+            egui::Frame::none()
+                .fill(pal.accent_soft)
+                .rounding(Rounding::same(10.0))
+                .inner_margin(Margin::symmetric(9.0, 3.0))
+                .show(ui, |ui| {
+                    ui.label(
+                        RichText::new(format!("{} duas", self.duas.len()))
+                            .size(12.0)
+                            .strong()
+                            .color(pal.accent),
+                    );
+                });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let add_btn = egui::Button::new(
-                    RichText::new("+ Add Dua")
-                        .color(pal.accent_text)
-                        .strong(),
-                )
-                .fill(pal.accent)
-                .rounding(Rounding::same(8.0))
-                .min_size(Vec2::new(110.0, 32.0));
-                if ui.add(add_btn).clicked() {
-                    self.open_editor_new();
-                }
-
                 egui::ComboBox::from_id_salt("sort_combo")
                     .selected_text(self.sort_order.label())
                     .show_ui(ui, |ui| {
@@ -859,7 +872,7 @@ impl DuaLibraryApp {
             .auto_shrink([false, false])
             .show(ui, |ui| {
             let avail_w = ui.available_width();
-            let cols = if avail_w >= 820.0 { 2 } else { 1 };
+            let cols = if avail_w >= 760.0 { 2 } else { 1 };
             let gap = 14.0;
             let card_w = if cols == 2 {
                 (avail_w - gap).max(300.0) / 2.0
@@ -877,12 +890,13 @@ impl DuaLibraryApp {
                             Vec2::new(card_w, 0.0),
                             egui::Layout::top_down(egui::Align::Min),
                             |ui| {
-                                let card_resp = egui::Frame::none()
-                                    .fill(pal.surface)
-                                    .stroke(Stroke::new(1.0_f32, pal.border))
-                                    .rounding(Rounding::same(14.0))
-                                    .inner_margin(Margin::same(18.0))
-                                    .show(ui, |ui| {
+                                let card_resp = crate::glassloom::glass_surface(
+                                    ui,
+                                    pal.is_dark,
+                                    crate::glassloom::GlassStrength::Regular,
+                                    14.0,
+                                    Margin::same(18.0),
+                                    |ui| {
                                         ui.set_width(ui.available_width());
                                         ui.horizontal(|ui| {
                                             ui.vertical(|ui| {
@@ -1608,33 +1622,47 @@ impl DuaLibraryApp {
                     self.save_settings();
                 }
                 ui.add_space(8.0);
-                if ui.button("Check for Updates").clicked() {
-                    match updater::check_for_updates(self.include_prerelease) {
-                        Ok(info) if info.update_available => {
-                            if self.auto_install_updates {
-                                match updater::silent_update(self.include_prerelease) {
-                                    Ok(msg) => self.set_status(msg, false),
-                                    Err(e) => self.set_status(e, true),
+                let checking = self.update_rx.is_some();
+                let check_lbl = if checking {
+                    "Checking..."
+                } else {
+                    "Check for Updates"
+                };
+                if ui
+                    .add_enabled(!checking, egui::Button::new(check_lbl))
+                    .clicked()
+                {
+                    let include_prerelease = self.include_prerelease;
+                    let auto_install = self.auto_install_updates;
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    self.update_rx = Some(rx);
+                    std::thread::spawn(move || {
+                        let res = match updater::check_for_updates(include_prerelease) {
+                            Ok(info) if info.update_available => {
+                                if auto_install {
+                                    match updater::silent_update(include_prerelease) {
+                                        Ok(msg) => (msg, false),
+                                        Err(e) => (e, true),
+                                    }
+                                } else {
+                                    updater::open_release_page(&info.release_url);
+                                    (
+                                        format!(
+                                            "Update available: {} (current v{}). Opening GitHub...",
+                                            info.latest_version, info.current_version
+                                        ),
+                                        false,
+                                    )
                                 }
-                            } else {
-                                self.set_status(
-                                    format!(
-                                        "Update available: {} (current v{}). Opening GitHub...",
-                                        info.latest_version, info.current_version
-                                    ),
-                                    false,
-                                );
-                                updater::open_release_page(&info.release_url);
                             }
-                        }
-                        Ok(_info) => {
-                            self.set_status(
+                            Ok(_) => (
                                 "You are in the latest version already!".to_string(),
                                 false,
-                            );
-                        }
-                        Err(e) => self.set_status(e, true),
-                    }
+                            ),
+                            Err(e) => (e, true),
+                        };
+                        let _ = tx.send(res);
+                    });
                 }
             });
 
