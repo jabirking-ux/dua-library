@@ -81,14 +81,17 @@ jobs:
       - name: Install cargo-apk
         run: cargo install cargo-apk
 
+      - name: Generate Beta Release Keystore
+        run: keytool -genkeypair -v -keystore /tmp/release.keystore -alias dualibrary -keyalg RSA -keysize 2048 -validity 10000 -storepass dualibrary -keypass dualibrary -dname "CN=Dua Library, O=Dua Library, C=US"
+
       - name: Build Android APK
-        run: cargo apk build --lib --manifest-path src-tauri/Cargo.toml
+        run: cargo apk build --lib --release --manifest-path src-tauri/Cargo.toml
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: src-tauri/target/debug/apk/*.apk
+          path: src-tauri/target/release/apk/*.apk
 
   publish_release:
     name: Publish GitHub Release

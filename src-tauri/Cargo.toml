@@ -31,6 +31,10 @@ rfd = "0.15"
 eframe = { version = "0.29", features = ["android-native-activity"] }
 winit = { version = "0.30", features = ["android-native-activity"] }
 
+[package.metadata.android.signing.release]
+path = "/tmp/release.keystore"
+keystore_password = "dualibrary"
+
 [profile.release]
 opt-level = "z"
 lto = "thin"
