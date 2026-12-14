@@ -99,8 +99,8 @@ fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, S
     let exe_str = exe_path.to_string_lossy().replace('\'', "''");
     let desktop_cmd = if create_desktop {
         format!(
-            "$s2 = $ws.CreateShortcut(\"$env:USERPROFILE\\Desktop\\Dua Library.lnk\"); \
-             $s2.TargetPath = '{exe_str}'; $s2.Save();"
+            "$s2 = $ws.CreateShortcut(\"$env:USERPROFILE\\Desktop\\Islamic Duas.lnk\"); \
+             $s2.TargetPath = '{exe_str}'; $s2.IconLocation = '{exe_str},0'; $s2.Save();"
         )
     } else {
         String::new()
@@ -108,8 +108,8 @@ fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, S
 
     let ps_script = format!(
         "$ws = New-Object -ComObject WScript.Shell; \
-         $s1 = $ws.CreateShortcut(\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\Dua Library.lnk\"); \
-         $s1.TargetPath = '{exe_str}'; $s1.Save(); \
+         $s1 = $ws.CreateShortcut(\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\Islamic Duas.lnk\"); \
+         $s1.TargetPath = '{exe_str}'; $s1.IconLocation = '{exe_str},0'; $s1.Save(); \
          {desktop_cmd}"
     );
     let _ = Command::new("powershell")
