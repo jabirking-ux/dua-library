@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { getDatabase } from '@/core/database/sqliteClient';
 import { TauriDuaRepository } from '@/core/tauri/tauriDuaRepository';
 import { SqliteDuaRepository } from '@/features/duas/repositories/SqliteDuaRepository';
 import { DuaRepository } from '@/features/duas/repositories/DuaRepository';
@@ -51,7 +50,9 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
         typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
       const repo: DuaRepository = isTauri
         ? new TauriDuaRepository()
-        : new SqliteDuaRepository(await getDatabase());
+        : new SqliteDuaRepository(
+            await (await import('@/core/database/sqliteClient')).getDatabase(),
+          );
       const [duas, categories, tags] = await Promise.all([
         repo.listDuas(get().filter),
         repo.listCategories(),
