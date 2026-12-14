@@ -538,6 +538,8 @@ impl DuaLibraryApp {
             style.spacing.item_spacing = Vec2::new(10.0, 10.0);
             style.spacing.button_padding = Vec2::new(16.0, 9.0);
             style.spacing.text_edit_width = 320.0;
+            style.spacing.scroll.bar_width = 6.0;
+            style.spacing.scroll.bar_inner_margin = 4.0;
             style.text_styles.insert(
                 egui::TextStyle::Body,
                 egui::FontId::proportional(14.5),
