@@ -94,15 +94,15 @@ struct Palette {
 impl Palette {
     fn light() -> Self {
         Self {
-            bg: Color32::from_rgb(0xF6, 0xF7, 0xF5),
-            surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-            surface_alt: Color32::from_rgb(0xEE, 0xF1, 0xEE),
+            bg: Color32::from_rgb(0xF2, 0xF5, 0xF4),
+            surface: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 226),
+            surface_alt: Color32::from_rgba_unmultiplied(0xE8, 0xEE, 0xEC, 210),
             text: Color32::from_rgb(0x14, 0x1A, 0x18),
             text_muted: Color32::from_rgb(0x5C, 0x69, 0x64),
             accent: Color32::from_rgb(0x1F, 0x6E, 0x5C),
-            accent_soft: Color32::from_rgb(0xE4, 0xF0, 0xEC),
+            accent_soft: Color32::from_rgba_unmultiplied(0x1F, 0x6E, 0x5C, 26),
             accent_text: Color32::WHITE,
-            border: Color32::from_rgb(0xDF, 0xE5, 0xE1),
+            border: Color32::from_rgba_unmultiplied(0xC2, 0xCE, 0xC9, 170),
             danger: Color32::from_rgb(0xC6, 0x3A, 0x3A),
         }
     }
@@ -110,14 +110,14 @@ impl Palette {
     fn dark() -> Self {
         Self {
             bg: Color32::from_rgb(0x0B, 0x0F, 0x0E),
-            surface: Color32::from_rgb(0x14, 0x1A, 0x18),
-            surface_alt: Color32::from_rgb(0x1C, 0x24, 0x21),
+            surface: Color32::from_rgba_unmultiplied(0x16, 0x1E, 0x1C, 218),
+            surface_alt: Color32::from_rgba_unmultiplied(0x20, 0x2A, 0x27, 200),
             text: Color32::from_rgb(0xF2, 0xF5, 0xF3),
             text_muted: Color32::from_rgb(0x98, 0xA6, 0xA0),
             accent: Color32::from_rgb(0x4C, 0xA8, 0x92),
-            accent_soft: Color32::from_rgb(0x18, 0x2C, 0x26),
+            accent_soft: Color32::from_rgba_unmultiplied(0x4C, 0xA8, 0x92, 34),
             accent_text: Color32::from_rgb(0x0B, 0x0F, 0x0E),
-            border: Color32::from_rgb(0x27, 0x32, 0x2E),
+            border: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 28),
             danger: Color32::from_rgb(0xE0, 0x66, 0x66),
         }
     }
