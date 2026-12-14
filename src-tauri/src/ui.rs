@@ -506,7 +506,7 @@ impl DuaLibraryApp {
         ctx.set_visuals(visuals);
 
         ctx.style_mut(|style| {
-            style.animation_time = 0.16;
+            style.animation_time = 0.22;
             style.spacing.item_spacing = Vec2::new(10.0, 10.0);
             style.spacing.button_padding = Vec2::new(16.0, 9.0);
             style.spacing.text_edit_width = 320.0;
@@ -605,22 +605,43 @@ impl eframe::App for DuaLibraryApp {
                             ActiveView::Tab(t) => *t == tab,
                             _ => self.last_tab == tab,
                         };
+                        let anim_t = ctx.animate_bool_with_time(
+                            egui::Id::new(("nav_anim", tab as u8)),
+                            selected,
+                            0.20,
+                        );
+                        let fill = Color32::from_rgba_unmultiplied(
+                            pal.accent_soft.r(),
+                            pal.accent_soft.g(),
+                            pal.accent_soft.b(),
+                            (pal.accent_soft.a() as f32 * anim_t) as u8,
+                        );
+                        let text_color = if selected { pal.accent } else { pal.text };
                         let btn = egui::Button::new(
                             RichText::new(label)
                                 .size(13.5)
                                 .strong()
-                                .color(if selected { pal.accent } else { pal.text }),
+                                .color(text_color),
                         )
-                        .fill(if selected {
-                            pal.accent_soft
-                        } else {
-                            Color32::TRANSPARENT
-                        })
+                        .fill(fill)
                         .stroke(Stroke::NONE)
                         .rounding(Rounding::same(10.0))
                         .min_size(Vec2::new(rail_w, 36.0));
 
-                        if ui.add(btn).clicked() {
+                        let resp = ui.add(btn);
+                        if anim_t > 0.02 {
+                            let bar_h = 18.0 * anim_t;
+                            let bar_rect = egui::Rect::from_center_size(
+                                egui::pos2(resp.rect.left() + 3.0, resp.rect.center().y),
+                                Vec2::new(3.0, bar_h),
+                            );
+                            ui.painter().rect_filled(
+                                bar_rect,
+                                Rounding::same(2.0),
+                                pal.accent.linear_multiply(anim_t),
+                            );
+                        }
+                        if resp.clicked() {
                             self.last_tab = tab;
                             self.view = ActiveView::Tab(tab);
                             self.refresh_duas();
@@ -985,11 +1006,17 @@ impl DuaLibraryApp {
                                             );
                                         });
                                     });
-                                if ui.rect_contains_pointer(card_resp.response.rect) {
+                                let hovered = ui.rect_contains_pointer(card_resp.response.rect);
+                                let hover_t = ui.ctx().animate_bool_with_time(
+                                    egui::Id::new(("card_hover", &dua.id)),
+                                    hovered,
+                                    0.18,
+                                );
+                                if hover_t > 0.01 {
                                     ui.painter().rect_stroke(
                                         card_resp.response.rect,
                                         Rounding::same(14.0),
-                                        Stroke::new(1.5_f32, pal.accent),
+                                        Stroke::new(1.5_f32, pal.accent.linear_multiply(hover_t)),
                                     );
                                 }
                             },
