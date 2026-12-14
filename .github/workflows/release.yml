@@ -82,7 +82,7 @@ jobs:
         run: cargo install cargo-apk
 
       - name: Build Android APK
-        run: cargo apk build --manifest-path src-tauri/Cargo.toml
+        run: cargo apk build --lib --manifest-path src-tauri/Cargo.toml
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4

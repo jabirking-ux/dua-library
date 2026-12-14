@@ -624,11 +624,6 @@ impl eframe::App for DuaLibraryApp {
         } else {
             Color32::from_rgb(245, 247, 246)
         };
-        let rail_text = if is_dark_bg {
-            Color32::WHITE
-        } else {
-            Color32::from_rgb(17, 24, 21)
-        };
         if is_mobile {
             egui::TopBottomPanel::bottom("mobile_nav")
                 .frame(
