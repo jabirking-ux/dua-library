@@ -8,6 +8,7 @@ use crate::storage;
 use crate::updater;
 use eframe::egui::{self, Color32, Rounding, Margin, RichText, Stroke, Vec2};
 use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use uuid::Uuid;
 
@@ -20,11 +21,29 @@ enum NavTab {
     Backup,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 enum ThemeMode {
     System,
     Light,
     Dark,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+struct AppSettings {
+    theme: ThemeMode,
+    include_prerelease: bool,
+    auto_install_updates: bool,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            theme: ThemeMode::System,
+            include_prerelease: false,
+            auto_install_updates: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,12 +182,23 @@ pub struct DuaLibraryApp {
 
 impl DuaLibraryApp {
     pub fn new(conn: Connection, data_dir: PathBuf) -> Self {
+        let settings = Self::load_settings(&data_dir);
+        if settings.auto_install_updates {
+            let include_prerelease = settings.include_prerelease;
+            std::thread::spawn(move || {
+                if let Ok(info) = updater::check_for_updates(include_prerelease) {
+                    if info.update_available {
+                        let _ = updater::silent_update(include_prerelease);
+                    }
+                }
+            });
+        }
         let mut app = Self {
             conn,
             data_dir,
-            theme: ThemeMode::System,
-            include_prerelease: false,
-            auto_install_updates: false,
+            theme: settings.theme,
+            include_prerelease: settings.include_prerelease,
+            auto_install_updates: settings.auto_install_updates,
             view: ActiveView::Tab(NavTab::Library),
             last_tab: NavTab::Library,
             categories: Vec::new(),
@@ -193,6 +223,25 @@ impl DuaLibraryApp {
 
     fn set_status(&mut self, msg: impl Into<String>, is_error: bool) {
         self.status_message = Some((msg.into(), is_error));
+    }
+
+    fn load_settings(data_dir: &std::path::Path) -> AppSettings {
+        let path = data_dir.join("settings.json");
+        std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    fn save_settings(&self) {
+        let settings = AppSettings {
+            theme: self.theme,
+            include_prerelease: self.include_prerelease,
+            auto_install_updates: self.auto_install_updates,
+        };
+        if let Ok(json) = serde_json::to_string_pretty(&settings) {
+            let _ = std::fs::write(self.data_dir.join("settings.json"), json);
+        }
     }
 
     fn refresh_all(&mut self) {
@@ -455,6 +504,26 @@ impl DuaLibraryApp {
             style.spacing.item_spacing = Vec2::new(10.0, 10.0);
             style.spacing.button_padding = Vec2::new(16.0, 9.0);
             style.spacing.text_edit_width = 320.0;
+            style.text_styles.insert(
+                egui::TextStyle::Body,
+                egui::FontId::proportional(14.5),
+            );
+            style.text_styles.insert(
+                egui::TextStyle::Button,
+                egui::FontId::proportional(14.0),
+            );
+            style.text_styles.insert(
+                egui::TextStyle::Heading,
+                egui::FontId::proportional(24.0),
+            );
+            style.text_styles.insert(
+                egui::TextStyle::Small,
+                egui::FontId::proportional(12.0),
+            );
+            style.text_styles.insert(
+                egui::TextStyle::Name("Headline".into()),
+                egui::FontId::proportional(17.0),
+            );
         });
         pal
     }
@@ -776,98 +845,131 @@ impl DuaLibraryApp {
         let mut toggle_fav_id: Option<String> = None;
 
         egui::ScrollArea::vertical().show(ui, |ui| {
-            for dua in duas {
-                let card_resp = egui::Frame::none()
-                    .fill(pal.surface)
-                    .stroke(Stroke::new(1.0_f32, pal.border))
-                    .rounding(Rounding::same(14.0))
-                    .inner_margin(Margin::same(16.0))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                if ui
-                                    .link(
-                                        RichText::new(&dua.title)
-                                            .size(17.0)
-                                            .strong()
-                                            .color(pal.text),
-                                    )
-                                    .clicked()
-                                {
-                                    open_id = Some(dua.id.clone());
-                                }
-                                ui.add_space(6.0);
-                                ui.horizontal_wrapped(|ui| {
-                                    if let Some(cat) = &dua.category {
-                                        egui::Frame::none()
-                                            .fill(pal.accent_soft)
-                                            .rounding(Rounding::same(10.0))
-                                            .inner_margin(Margin::symmetric(8.0, 3.0))
-                                            .show(ui, |ui| {
-                                                ui.label(
-                                                    RichText::new(&cat.name)
-                                                        .size(11.5)
-                                                        .strong()
-                                                        .color(pal.accent),
-                                                );
-                                            });
-                                    }
-                                    ui.label(
-                                        RichText::new(format!(
-                                            "{} image(s)",
-                                            dua.dua_section.images.len()
-                                        ))
-                                        .size(12.0)
-                                        .color(pal.text_muted),
-                                    );
-                                    for tag in &dua.tags {
-                                        egui::Frame::none()
-                                            .fill(pal.surface_alt)
-                                            .rounding(Rounding::same(10.0))
-                                            .inner_margin(Margin::symmetric(7.0, 3.0))
-                                            .show(ui, |ui| {
-                                                ui.label(
-                                                    RichText::new(format!("#{}", tag.name))
-                                                        .size(11.5)
-                                                        .color(pal.text_muted),
-                                                );
-                                            });
-                                    }
-                                });
-                            });
+            let avail_w = ui.available_width();
+            let cols = if avail_w >= 820.0 { 2 } else { 1 };
+            let gap = 14.0;
+            let card_w = if cols == 2 {
+                (avail_w - gap).max(300.0) / 2.0
+            } else {
+                avail_w
+            };
 
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    let open_btn = egui::Button::new(
-                                        RichText::new("Open").size(13.0).color(pal.text),
-                                    )
-                                    .fill(pal.surface_alt)
-                                    .stroke(Stroke::NONE)
-                                    .rounding(Rounding::same(10.0))
-                                    .min_size(Vec2::new(64.0, 30.0));
-                                    if ui.add(open_btn).clicked() {
-                                        open_id = Some(dua.id.clone());
-                                    }
-                                    let star = if dua.is_favorite { "★" } else { "☆" };
-                                    if ui
-                                        .button(RichText::new(star).size(17.0).color(pal.accent))
-                                        .clicked()
-                                    {
-                                        toggle_fav_id = Some(dua.id.clone());
-                                    }
-                                },
-                            );
-                        });
-                    });
-                if ui.rect_contains_pointer(card_resp.response.rect) {
-                    ui.painter().rect_stroke(
-                        card_resp.response.rect,
-                        Rounding::same(14.0),
-                        Stroke::new(1.5_f32, pal.accent),
-                    );
-                }
-                ui.add_space(10.0);
+            for row in duas.chunks(cols) {
+                ui.horizontal_top(|ui| {
+                    for (idx, dua) in row.iter().enumerate() {
+                        if idx > 0 {
+                            ui.add_space(gap);
+                        }
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(card_w, 0.0),
+                            egui::Layout::top_down(egui::Align::Min),
+                            |ui| {
+                                let card_resp = egui::Frame::none()
+                                    .fill(pal.surface)
+                                    .stroke(Stroke::new(1.0_f32, pal.border))
+                                    .rounding(Rounding::same(14.0))
+                                    .inner_margin(Margin::same(18.0))
+                                    .show(ui, |ui| {
+                                        ui.set_width(ui.available_width());
+                                        ui.horizontal(|ui| {
+                                            ui.vertical(|ui| {
+                                                if ui
+                                                    .link(
+                                                        RichText::new(&dua.title)
+                                                            .size(17.0)
+                                                            .strong()
+                                                            .color(pal.text),
+                                                    )
+                                                    .clicked()
+                                                {
+                                                    open_id = Some(dua.id.clone());
+                                                }
+                                                ui.add_space(6.0);
+                                                ui.horizontal_wrapped(|ui| {
+                                                    if let Some(cat) = &dua.category {
+                                                        egui::Frame::none()
+                                                            .fill(pal.accent_soft)
+                                                            .rounding(Rounding::same(10.0))
+                                                            .inner_margin(Margin::symmetric(8.0, 3.0))
+                                                            .show(ui, |ui| {
+                                                                ui.label(
+                                                                    RichText::new(&cat.name)
+                                                                        .size(11.5)
+                                                                        .strong()
+                                                                        .color(pal.accent),
+                                                                );
+                                                            });
+                                                    }
+                                                    ui.label(
+                                                        RichText::new(format!(
+                                                            "{} image(s)",
+                                                            dua.dua_section.images.len()
+                                                        ))
+                                                        .size(12.0)
+                                                        .color(pal.text_muted),
+                                                    );
+                                                    for tag in &dua.tags {
+                                                        egui::Frame::none()
+                                                            .fill(pal.surface_alt)
+                                                            .rounding(Rounding::same(10.0))
+                                                            .inner_margin(Margin::symmetric(7.0, 3.0))
+                                                            .show(ui, |ui| {
+                                                                ui.label(
+                                                                    RichText::new(format!(
+                                                                        "#{}",
+                                                                        tag.name
+                                                                    ))
+                                                                    .size(11.5)
+                                                                    .color(pal.text_muted),
+                                                                );
+                                                            });
+                                                    }
+                                                });
+                                            });
+
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    let open_btn = egui::Button::new(
+                                                        RichText::new("Open")
+                                                            .size(13.0)
+                                                            .color(pal.text),
+                                                    )
+                                                    .fill(pal.surface_alt)
+                                                    .stroke(Stroke::NONE)
+                                                    .rounding(Rounding::same(10.0))
+                                                    .min_size(Vec2::new(64.0, 30.0));
+                                                    if ui.add(open_btn).clicked() {
+                                                        open_id = Some(dua.id.clone());
+                                                    }
+                                                    let star =
+                                                        if dua.is_favorite { "★" } else { "☆" };
+                                                    if ui
+                                                        .button(
+                                                            RichText::new(star)
+                                                                .size(17.0)
+                                                                .color(pal.accent),
+                                                        )
+                                                        .clicked()
+                                                    {
+                                                        toggle_fav_id = Some(dua.id.clone());
+                                                    }
+                                                },
+                                            );
+                                        });
+                                    });
+                                if ui.rect_contains_pointer(card_resp.response.rect) {
+                                    ui.painter().rect_stroke(
+                                        card_resp.response.rect,
+                                        Rounding::same(14.0),
+                                        Stroke::new(1.5_f32, pal.accent),
+                                    );
+                                }
+                            },
+                        );
+                    }
+                });
+                ui.add_space(12.0);
             }
         });
 
@@ -953,99 +1055,123 @@ impl DuaLibraryApp {
 
         ui.add(egui::Separator::default().spacing(12.0));
         egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.heading(RichText::new(&dua.title).size(26.0).strong().color(pal.text));
-            if let Some(notes) = &dua.notes {
-                ui.add_space(6.0);
-                ui.label(RichText::new(notes).size(14.0).color(pal.text_muted));
-            }
-            ui.add(egui::Separator::default().spacing(14.0));
+            let col_w = ui.available_width().min(760.0);
+            ui.vertical_centered(|ui| {
+                ui.allocate_ui_with_layout(
+                    Vec2::new(col_w, 0.0),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| {
+                        ui.heading(RichText::new(&dua.title).size(26.0).strong().color(pal.text));
+                        if let Some(notes) = &dua.notes {
+                            ui.add_space(6.0);
+                            ui.label(RichText::new(notes).size(14.5).color(pal.text_muted));
+                        }
+                        ui.add(egui::Separator::default().spacing(14.0));
 
-            // Section 1: The Dua (Images ONLY — never typed text)
-            Self::render_reader_section_card(ui, pal, "Section 1 — The Dua", |ui| {
-                if dua.dua_section.images.is_empty() {
-                    ui.label(
-                        RichText::new("No Dua images attached.")
-                            .color(pal.text_muted)
-                            .italics(),
-                    );
-                } else {
-                    self.render_image_gallery(ui, pal, &dua.dua_section.images, &dua.title);
-                }
+                        // Section 1: The Dua (Images ONLY — never typed text)
+                        Self::render_reader_section_card(ui, pal, "01 · THE DUA", |ui| {
+                            if dua.dua_section.images.is_empty() {
+                                ui.label(
+                                    RichText::new("No Dua images attached.")
+                                        .color(pal.text_muted)
+                                        .italics(),
+                                );
+                            } else {
+                                self.render_image_gallery(
+                                    ui,
+                                    pal,
+                                    &dua.dua_section.images,
+                                    &dua.title,
+                                );
+                            }
+                        });
+
+                        ui.add_space(12.0);
+
+                        // Section 2: The Meaning (Images + selectable/readable text simultaneously)
+                        Self::render_reader_section_card(ui, pal, "02 · THE MEANING", |ui| {
+                            if !dua.meaning_section.text.trim().is_empty() {
+                                let mut txt = dua.meaning_section.text.clone();
+                                ui.add(
+                                    egui::TextEdit::multiline(&mut txt)
+                                        .desired_width(ui.available_width())
+                                        .interactive(true)
+                                        .frame(false),
+                                );
+                                ui.add_space(8.0);
+                            }
+                            if !dua.meaning_section.images.is_empty() {
+                                self.render_image_gallery(
+                                    ui,
+                                    pal,
+                                    &dua.meaning_section.images,
+                                    &dua.title,
+                                );
+                            }
+                            if dua.meaning_section.text.trim().is_empty()
+                                && dua.meaning_section.images.is_empty()
+                            {
+                                ui.label(
+                                    RichText::new("No meaning added.")
+                                        .color(pal.text_muted)
+                                        .italics(),
+                                );
+                            }
+                        });
+
+                        ui.add_space(12.0);
+
+                        // Section 3: The Benefits (Images + selectable/readable text simultaneously)
+                        Self::render_reader_section_card(ui, pal, "03 · THE BENEFITS", |ui| {
+                            if !dua.benefits_section.text.trim().is_empty() {
+                                let mut txt = dua.benefits_section.text.clone();
+                                ui.add(
+                                    egui::TextEdit::multiline(&mut txt)
+                                        .desired_width(ui.available_width())
+                                        .interactive(true)
+                                        .frame(false),
+                                );
+                                ui.add_space(8.0);
+                            }
+                            if !dua.benefits_section.images.is_empty() {
+                                self.render_image_gallery(
+                                    ui,
+                                    pal,
+                                    &dua.benefits_section.images,
+                                    &dua.title,
+                                );
+                            }
+                            if dua.benefits_section.text.trim().is_empty()
+                                && dua.benefits_section.images.is_empty()
+                            {
+                                ui.label(
+                                    RichText::new("No benefits added.")
+                                        .color(pal.text_muted)
+                                        .italics(),
+                                );
+                            }
+                        });
+
+                        if let Some(r) = &dua.reference {
+                            ui.add_space(12.0);
+                            Self::render_reader_section_card(ui, pal, "REFERENCE", |ui| {
+                                if let Some(v) = &r.source {
+                                    ui.label(format!("Source: {v}"));
+                                }
+                                if let Some(v) = &r.reference {
+                                    ui.label(format!("Reference: {v}"));
+                                }
+                                if let Some(v) = &r.collection {
+                                    ui.label(format!("Collection: {v}"));
+                                }
+                                if let Some(v) = &r.authenticity_info {
+                                    ui.label(format!("Authenticity: {v}"));
+                                }
+                            });
+                        }
+                    },
+                );
             });
-
-            ui.add_space(12.0);
-
-            // Section 2: The Meaning (Images + selectable/readable text simultaneously)
-            Self::render_reader_section_card(ui, pal, "Section 2 — The Meaning", |ui| {
-                if !dua.meaning_section.text.trim().is_empty() {
-                    let mut txt = dua.meaning_section.text.clone();
-                    ui.add(
-                        egui::TextEdit::multiline(&mut txt)
-                            .desired_width(ui.available_width())
-                            .interactive(true)
-                            .frame(false),
-                    );
-                    ui.add_space(8.0);
-                }
-                if !dua.meaning_section.images.is_empty() {
-                    self.render_image_gallery(ui, pal, &dua.meaning_section.images, &dua.title);
-                }
-                if dua.meaning_section.text.trim().is_empty()
-                    && dua.meaning_section.images.is_empty()
-                {
-                    ui.label(
-                        RichText::new("No meaning added.")
-                            .color(pal.text_muted)
-                            .italics(),
-                    );
-                }
-            });
-
-            ui.add_space(12.0);
-
-            // Section 3: The Benefits (Images + selectable/readable text simultaneously)
-            Self::render_reader_section_card(ui, pal, "Section 3 — The Benefits", |ui| {
-                if !dua.benefits_section.text.trim().is_empty() {
-                    let mut txt = dua.benefits_section.text.clone();
-                    ui.add(
-                        egui::TextEdit::multiline(&mut txt)
-                            .desired_width(ui.available_width())
-                            .interactive(true)
-                            .frame(false),
-                    );
-                    ui.add_space(8.0);
-                }
-                if !dua.benefits_section.images.is_empty() {
-                    self.render_image_gallery(ui, pal, &dua.benefits_section.images, &dua.title);
-                }
-                if dua.benefits_section.text.trim().is_empty()
-                    && dua.benefits_section.images.is_empty()
-                {
-                    ui.label(
-                        RichText::new("No benefits added.")
-                            .color(pal.text_muted)
-                            .italics(),
-                    );
-                }
-            });
-
-            if let Some(r) = &dua.reference {
-                ui.add_space(12.0);
-                Self::render_reader_section_card(ui, pal, "Reference", |ui| {
-                    if let Some(v) = &r.source {
-                        ui.label(format!("Source: {v}"));
-                    }
-                    if let Some(v) = &r.reference {
-                        ui.label(format!("Reference: {v}"));
-                    }
-                    if let Some(v) = &r.collection {
-                        ui.label(format!("Collection: {v}"));
-                    }
-                    if let Some(v) = &r.authenticity_info {
-                        ui.label(format!("Authenticity: {v}"));
-                    }
-                });
-            }
         });
     }
 
@@ -1400,6 +1526,12 @@ impl DuaLibraryApp {
         ui.add_space(14.0);
 
         egui::ScrollArea::vertical().show(ui, |ui| {
+            let col_w = ui.available_width().min(680.0);
+            ui.vertical_centered(|ui| {
+                ui.allocate_ui_with_layout(
+                    Vec2::new(col_w, 0.0),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| {
             // Card 1: Appearance
             Self::render_reader_section_card(ui, pal, "Appearance", |ui| {
                 ui.label(
@@ -1427,6 +1559,7 @@ impl DuaLibraryApp {
                         .min_size(Vec2::new(76.0, 32.0));
                         if ui.add(btn).clicked() {
                             self.theme = mode;
+                            self.save_settings();
                         }
                         ui.add_space(6.0);
                     }
@@ -1437,11 +1570,21 @@ impl DuaLibraryApp {
 
             // Card 2: Updates
             Self::render_reader_section_card(ui, pal, "Updates", |ui| {
-                ui.checkbox(&mut self.include_prerelease, "Include Pre-release builds");
-                ui.checkbox(
-                    &mut self.auto_install_updates,
-                    "Automatically install updates in the background when your not using the app",
-                );
+                if ui
+                    .checkbox(&mut self.include_prerelease, "Include Pre-release builds")
+                    .changed()
+                {
+                    self.save_settings();
+                }
+                if ui
+                    .checkbox(
+                        &mut self.auto_install_updates,
+                        "Automatically install updates in the background when your not using the app",
+                    )
+                    .changed()
+                {
+                    self.save_settings();
+                }
                 ui.add_space(8.0);
                 if ui.button("Check for Updates").clicked() {
                     match updater::check_for_updates(self.include_prerelease) {
@@ -1627,6 +1770,9 @@ impl DuaLibraryApp {
                         Err(e) => self.set_status(format!("Cleanup failed: {e}"), true),
                     }
                 }
+            });
+                    },
+                );
             });
         });
     }
