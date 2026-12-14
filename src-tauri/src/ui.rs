@@ -770,7 +770,7 @@ impl DuaLibraryApp {
 
         egui::ScrollArea::vertical().show(ui, |ui| {
             for dua in duas {
-                egui::Frame::none()
+                let card_resp = egui::Frame::none()
                     .fill(pal.surface)
                     .stroke(Stroke::new(1.0_f32, pal.border))
                     .rounding(Rounding::same(14.0))
@@ -853,6 +853,13 @@ impl DuaLibraryApp {
                             );
                         });
                     });
+                if ui.rect_contains_pointer(card_resp.response.rect) {
+                    ui.painter().rect_stroke(
+                        card_resp.response.rect,
+                        Rounding::same(14.0),
+                        Stroke::new(1.5_f32, pal.accent),
+                    );
+                }
                 ui.add_space(10.0);
             }
         });
@@ -876,7 +883,12 @@ impl DuaLibraryApp {
         };
 
         ui.horizontal(|ui| {
-            if ui.button("← Back").clicked() {
+            let back_btn = egui::Button::new(RichText::new("← Back").size(13.0).color(pal.text))
+                .fill(pal.surface_alt)
+                .stroke(Stroke::NONE)
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(72.0, 30.0));
+            if ui.add(back_btn).clicked() {
                 self.view = ActiveView::Tab(self.last_tab);
                 self.refresh_duas();
                 return;
@@ -895,7 +907,17 @@ impl DuaLibraryApp {
                         self.set_status("Dua deleted", false);
                     }
                 }
-                if ui.button("Edit").clicked() {
+                let edit_btn = egui::Button::new(
+                    RichText::new("Edit")
+                        .size(13.0)
+                        .strong()
+                        .color(pal.accent_text),
+                )
+                .fill(pal.accent)
+                .stroke(Stroke::NONE)
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(68.0, 30.0));
+                if ui.add(edit_btn).clicked() {
                     self.open_editor_existing(&dua);
                 }
                 if ui.button("Duplicate").clicked() {
@@ -922,14 +944,14 @@ impl DuaLibraryApp {
             });
         });
 
-        ui.add_space(12.0);
+        ui.add(egui::Separator::default().spacing(12.0));
         egui::ScrollArea::vertical().show(ui, |ui| {
             ui.heading(RichText::new(&dua.title).size(26.0).strong().color(pal.text));
             if let Some(notes) = &dua.notes {
-                ui.add_space(4.0);
+                ui.add_space(6.0);
                 ui.label(RichText::new(notes).size(14.0).color(pal.text_muted));
             }
-            ui.add_space(14.0);
+            ui.add(egui::Separator::default().spacing(14.0));
 
             // Section 1: The Dua (Images ONLY — never typed text)
             Self::render_reader_section_card(ui, pal, "Section 1 — The Dua", |ui| {
@@ -1082,24 +1104,36 @@ impl DuaLibraryApp {
 
     fn render_editor(&mut self, ui: &mut egui::Ui, pal: &Palette) {
         ui.horizontal(|ui| {
-            if ui.button("← Cancel").clicked() {
+            let cancel_btn =
+                egui::Button::new(RichText::new("← Cancel").size(13.0).color(pal.text))
+                    .fill(pal.surface_alt)
+                    .stroke(Stroke::NONE)
+                    .rounding(Rounding::same(10.0))
+                    .min_size(Vec2::new(82.0, 32.0));
+            if ui.add(cancel_btn).clicked() {
                 self.view = ActiveView::Tab(self.last_tab);
                 return;
             }
+            ui.add_space(6.0);
             ui.heading(RichText::new("Edit Dua").size(22.0).strong().color(pal.text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let save_btn = egui::Button::new(
-                    RichText::new("Save Dua").color(pal.accent_text).strong(),
+                    RichText::new("Save Dua")
+                        .size(13.5)
+                        .color(pal.accent_text)
+                        .strong(),
                 )
                 .fill(pal.accent)
-                .rounding(Rounding::same(8.0));
+                .stroke(Stroke::NONE)
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(96.0, 32.0));
                 if ui.add(save_btn).clicked() {
                     self.save_editor();
                 }
             });
         });
 
-        ui.add_space(12.0);
+        ui.add(egui::Separator::default().spacing(12.0));
         egui::ScrollArea::vertical().show(ui, |ui| {
             ui.label("Title *");
             ui.add(
@@ -1156,7 +1190,7 @@ impl DuaLibraryApp {
                 });
             }
 
-            ui.add_space(14.0);
+            ui.add(egui::Separator::default().spacing(16.0));
 
             // Section 1: The Dua (Images ONLY — NO text input)
             ui.label(
@@ -1165,12 +1199,13 @@ impl DuaLibraryApp {
                     .strong()
                     .color(pal.accent),
             );
+            ui.add_space(6.0);
             if ui.button("+ Add Dua Images").clicked() {
                 self.pick_and_import_images(DuaSectionType::Dua);
             }
             Self::render_editor_image_list(ui, &mut self.editor.dua_images);
 
-            ui.add_space(14.0);
+            ui.add(egui::Separator::default().spacing(16.0));
 
             // Section 2: The Meaning (Images + Text)
             ui.label(
@@ -1179,18 +1214,20 @@ impl DuaLibraryApp {
                     .strong()
                     .color(pal.accent),
             );
+            ui.add_space(6.0);
             ui.add(
                 egui::TextEdit::multiline(&mut self.editor.meaning_text)
                     .hint_text("Enter meaning / translation text...")
                     .desired_rows(4)
                     .desired_width(ui.available_width()),
             );
+            ui.add_space(6.0);
             if ui.button("+ Add Meaning Images").clicked() {
                 self.pick_and_import_images(DuaSectionType::Meaning);
             }
             Self::render_editor_image_list(ui, &mut self.editor.meaning_images);
 
-            ui.add_space(14.0);
+            ui.add(egui::Separator::default().spacing(16.0));
 
             // Section 3: The Benefits (Images + Text)
             ui.label(
@@ -1199,18 +1236,20 @@ impl DuaLibraryApp {
                     .strong()
                     .color(pal.accent),
             );
+            ui.add_space(6.0);
             ui.add(
                 egui::TextEdit::multiline(&mut self.editor.benefits_text)
                     .hint_text("Enter benefits / virtues text...")
                     .desired_rows(4)
                     .desired_width(ui.available_width()),
             );
+            ui.add_space(6.0);
             if ui.button("+ Add Benefits Images").clicked() {
                 self.pick_and_import_images(DuaSectionType::Benefits);
             }
             Self::render_editor_image_list(ui, &mut self.editor.benefits_images);
 
-            ui.add_space(14.0);
+            ui.add(egui::Separator::default().spacing(16.0));
             ui.collapsing("Reference Metadata (Optional)", |ui| {
                 ui.label("Source:");
                 ui.text_edit_singleline(&mut self.editor.ref_source);
