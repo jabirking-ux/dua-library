@@ -802,6 +802,44 @@ impl eframe::App for DuaLibraryApp {
                     .inner_margin(Margin::same(22.0)),
             )
             .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let new_btn = egui::Button::new(
+                            RichText::new("+ New Dua")
+                                .size(12.5)
+                                .strong()
+                                .color(pal.accent_text),
+                        )
+                        .fill(pal.accent)
+                        .stroke(Stroke::NONE)
+                        .rounding(Rounding::same(12.0));
+                        if ui.add(new_btn).clicked() {
+                            self.open_new_editor();
+                        }
+                        let refresh_btn = egui::Button::new(
+                            RichText::new("Refresh").size(12.5).color(pal.text),
+                        )
+                        .fill(pal.surface_alt)
+                        .stroke(Stroke::new(1.0_f32, pal.border))
+                        .rounding(Rounding::same(12.0));
+                        if ui.add(refresh_btn).clicked() {
+                            self.refresh_all();
+                        }
+                        let jump_btn = egui::Button::new(
+                            RichText::new("Quick Jump (Ctrl+K)")
+                                .size(12.5)
+                                .color(pal.text_muted),
+                        )
+                        .fill(pal.surface_alt)
+                        .stroke(Stroke::new(1.0_f32, pal.border))
+                        .rounding(Rounding::same(12.0));
+                        if ui.add(jump_btn).clicked() {
+                            self.command_palette_open = true;
+                            self.command_palette_query.clear();
+                        }
+                    });
+                });
+                ui.add_space(8.0);
                 if let Some((msg, is_err)) = self.status_message.clone() {
                     let bg = if is_err { pal.danger } else { pal.accent };
                     egui::Frame::none()
