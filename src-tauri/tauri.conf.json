@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dua Library",
+  "version": "1.0.0",
+  "identifier": "com.dualibrary.app",
+  "build": {
+    "beforeDevCommand": "npx expo start --port 8081",
+    "devUrl": "http://localhost:8081",
+    "beforeBuildCommand": "npx expo export --platform web",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Dua Library",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 400,
+        "minHeight": 600,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"]
+  }
+}
