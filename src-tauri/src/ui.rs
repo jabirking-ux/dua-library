@@ -665,7 +665,7 @@ impl eframe::App for DuaLibraryApp {
             .resizable(false)
             .frame(
                 egui::Frame::none()
-                    .fill(rail_bg)
+                    .fill(Color32::TRANSPARENT)
                     .stroke(Stroke::NONE)
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
