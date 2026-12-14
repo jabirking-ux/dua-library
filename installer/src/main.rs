@@ -81,6 +81,10 @@ unsafe fn browse_folder(owner: HWND) -> Option<String> {
 }
 
 fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, String> {
+    let _ = Command::new("taskkill")
+        .args(["/F", "/IM", "dua-library.exe"])
+        .output();
+
     fs::create_dir_all(install_dir).map_err(|e| format!("Failed to create folder: {e}"))?;
 
     let exe_path = install_dir.join("dua-library.exe");
@@ -383,7 +387,9 @@ fn main() {
     if env::args().any(|a| a == "--silent" || a == "/S" || a == "-s") {
         let local_app_data = env::var("LOCALAPPDATA").unwrap_or_else(|_| "C:\\".to_string());
         let install_dir = PathBuf::from(&local_app_data).join("Dua Library");
-        let _ = install_app(&install_dir, true);
+        if let Ok(exe_path) = install_app(&install_dir, true) {
+            let _ = Command::new(exe_path).spawn();
+        }
         return;
     }
 
