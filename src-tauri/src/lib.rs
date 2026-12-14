@@ -43,7 +43,7 @@ pub fn run_desktop() -> eframe::Result<()> {
     let data_dir = resolve_data_dir();
     let native_options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("Dua Library")
+            .with_title("ID (Islamic Duas)")
             .with_inner_size([1160.0, 780.0])
             .with_min_inner_size([860.0, 600.0]),
         ..Default::default()

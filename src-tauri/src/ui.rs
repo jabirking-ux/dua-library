@@ -630,15 +630,15 @@ impl eframe::App for DuaLibraryApp {
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
                     ui.label(
-                        RichText::new("Dua Library")
-                            .size(20.0)
+                        RichText::new("ID")
+                            .size(22.0)
                             .strong()
                             .color(pal.accent),
                     );
                     ui.add_space(2.0);
                     ui.label(
-                        RichText::new("Personal Collection")
-                            .size(12.0)
+                        RichText::new("Islamic Duas")
+                            .size(12.5)
                             .color(pal.text_muted),
                     );
                     ui.add_space(20.0);
