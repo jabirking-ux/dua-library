@@ -53,11 +53,14 @@ pub fn run_desktop() -> eframe::Result<()> {
 
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub fn android_main(app: eframe::egui_winit::winit::platform::android::activity::AndroidApp) {
+pub fn android_main(app: winit::platform::android::activity::AndroidApp) {
+    use winit::platform::android::EventLoopBuilderExtAndroid;
     let data_dir = app
         .internal_data_path()
         .unwrap_or_else(resolve_data_dir);
     let mut native_options = eframe::NativeOptions::default();
-    native_options.android_app = Some(app);
+    native_options.event_loop_builder = Some(Box::new(move |builder| {
+        builder.with_android_app(app);
+    }));
     let _ = run_app(data_dir, native_options);
 }
