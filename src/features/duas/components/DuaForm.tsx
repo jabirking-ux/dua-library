@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -11,21 +11,21 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import * as Crypto from 'expo-crypto';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+} from "react-native";
+import * as Crypto from "expo-crypto";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Dua,
   DuaImage,
   DuaReference,
   DuaSectionType,
-} from '@/features/duas/types/dua';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { validateDuaInput } from '@/features/duas/validation/duaValidation';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "@/features/duas/types/dua";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { validateDuaInput } from "@/features/duas/validation/duaValidation";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 interface DuaFormProps {
   initialDua?: Dua;
@@ -64,11 +64,11 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
   const isEditing = Boolean(initialDua);
 
-  const [title, setTitle] = useState(initialDua?.title ?? '');
-  const [notes, setNotes] = useState(initialDua?.notes ?? '');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(
-    initialDua?.category?.id,
-  );
+  const [title, setTitle] = useState(initialDua?.title ?? "");
+  const [notes, setNotes] = useState(initialDua?.notes ?? "");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<
+    string | undefined
+  >(initialDua?.category?.id);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
     initialDua?.tags.map((t) => t.id) ?? [],
   );
@@ -80,7 +80,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
   // Section 2: The Meaning (Images + Text)
   const [meaningText, setMeaningText] = useState(
-    initialDua?.meaningSection.text ?? '',
+    initialDua?.meaningSection.text ?? "",
   );
   const [meaningImages, setMeaningImages] = useState<DraftImage[]>(() =>
     toDraftImages(initialDua?.meaningSection.images ?? []),
@@ -88,43 +88,49 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
   // Section 3: The Benefits (Images + Text)
   const [benefitsText, setBenefitsText] = useState(
-    initialDua?.benefitsSection.text ?? '',
+    initialDua?.benefitsSection.text ?? "",
   );
   const [benefitsImages, setBenefitsImages] = useState<DraftImage[]>(() =>
     toDraftImages(initialDua?.benefitsSection.images ?? []),
   );
 
   // Optional Reference Metadata
-  const [refSource, setRefSource] = useState(initialDua?.reference?.source ?? '');
+  const [refSource, setRefSource] = useState(
+    initialDua?.reference?.source ?? "",
+  );
   const [refCollection, setRefCollection] = useState(
-    initialDua?.reference?.collection ?? '',
+    initialDua?.reference?.collection ?? "",
   );
   const [refNumber, setRefNumber] = useState(
-    initialDua?.reference?.reference ?? '',
+    initialDua?.reference?.reference ?? "",
   );
   const [refAuthenticity, setRefAuthenticity] = useState(
-    initialDua?.reference?.authenticityInfo ?? '',
+    initialDua?.reference?.authenticityInfo ?? "",
   );
 
-  const [removedStoredImages, setRemovedStoredImages] = useState<DuaImage[]>([]);
+  const [removedStoredImages, setRemovedStoredImages] = useState<DuaImage[]>(
+    [],
+  );
   const [saving, setSaving] = useState(false);
 
   const toggleTag = useCallback((tagId: string) => {
     setSelectedTagIds((prev) =>
-      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId],
+      prev.includes(tagId)
+        ? prev.filter((id) => id !== tagId)
+        : [...prev, tagId],
     );
   }, []);
 
   const pickImagesForSection = useCallback(async (section: DuaSectionType) => {
     let picked: DraftImage[] = [];
 
-    if (Platform.OS === 'web') {
+    if (Platform.OS === "web") {
       picked = await new Promise<DraftImage[]>((resolve) => {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/*';
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*";
         input.multiple = true;
-        input.style.display = 'none';
+        input.style.display = "none";
 
         const cleanup = () => {
           if (input.parentNode) {
@@ -144,8 +150,8 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
             const drafts: DraftImage[] = await Promise.all(
               files.map(async (file) => {
                 const buf = await file.arrayBuffer();
-                const extMatch = file.name.split('.').pop()?.toLowerCase();
-                const ext = extMatch && extMatch.length <= 5 ? extMatch : 'png';
+                const extMatch = file.name.split(".").pop()?.toLowerCase();
+                const ext = extMatch && extMatch.length <= 5 ? extMatch : "png";
                 const previewUri = URL.createObjectURL(file);
                 return {
                   localKey: `${Crypto.randomUUID()}-${file.name}`,
@@ -174,18 +180,19 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
         input.click();
       });
     } else {
-      const ImagePicker = await import('expo-image-picker');
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const ImagePicker = await import("expo-image-picker");
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         Alert.alert(
-          'Permission Required',
-          'Please allow access to your photo library to attach images.',
+          "Permission Required",
+          "Please allow access to your photo library to attach images.",
         );
         return;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
+        mediaTypes: ["images"],
         allowsMultipleSelection: true,
         quality: 1,
       });
@@ -204,9 +211,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
       return;
     }
 
-    if (section === 'dua') {
+    if (section === "dua") {
       setDuaImages((prev) => [...prev, ...picked]);
-    } else if (section === 'meaning') {
+    } else if (section === "meaning") {
       setMeaningImages((prev) => [...prev, ...picked]);
     } else {
       setBenefitsImages((prev) => [...prev, ...picked]);
@@ -216,9 +223,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
   const moveImage = useCallback(
     (section: DuaSectionType, index: number, direction: -1 | 1) => {
       const setter =
-        section === 'dua'
+        section === "dua"
           ? setDuaImages
-          : section === 'meaning'
+          : section === "meaning"
             ? setMeaningImages
             : setBenefitsImages;
 
@@ -236,37 +243,34 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
     [],
   );
 
-  const removeImage = useCallback(
-    (section: DuaSectionType, index: number) => {
-      const setter =
-        section === 'dua'
-          ? setDuaImages
-          : section === 'meaning'
-            ? setMeaningImages
-            : setBenefitsImages;
+  const removeImage = useCallback((section: DuaSectionType, index: number) => {
+    const setter =
+      section === "dua"
+        ? setDuaImages
+        : section === "meaning"
+          ? setMeaningImages
+          : setBenefitsImages;
 
-      setter((prev) => {
-        const target = prev[index];
-        if (target?.stored) {
-          setRemovedStoredImages((removed) => [...removed, target.stored!]);
-        }
-        return prev.filter((_, i) => i !== index);
-      });
-    },
-    [],
-  );
+    setter((prev) => {
+      const target = prev[index];
+      if (target?.stored) {
+        setRemovedStoredImages((removed) => [...removed, target.stored!]);
+      }
+      return prev.filter((_, i) => i !== index);
+    });
+  }, []);
 
   const resolveSectionImages = async (
     drafts: DraftImage[],
     duaId: string,
     section: DuaSectionType,
   ): Promise<DuaImage[]> => {
-    if (Platform.OS === 'web') {
+    if (Platform.OS === "web") {
       const resolved: DuaImage[] = [];
       const isTauri =
-        typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+        typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
       const invoke = isTauri
-        ? (await import('@tauri-apps/api/core')).invoke
+        ? (await import("@tauri-apps/api/core")).invoke
         : null;
 
       for (let index = 0; index < drafts.length; index += 1) {
@@ -275,7 +279,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
         if (draft.stored) {
           resolved.push({ ...draft.stored, displayOrder: index });
         } else if (draft.webFile && invoke) {
-          const imported = await invoke<DuaImage>('import_image_bytes_cmd', {
+          const imported = await invoke<DuaImage>("import_image_bytes_cmd", {
             bytes: draft.webFile.bytes,
             ext: draft.webFile.ext,
             duaId,
@@ -290,12 +294,14 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
             section,
             originalUri: draft.uri,
             thumbnailUri: draft.uri,
-            mimeType: draft.webFile ? `image/${draft.webFile.ext}` : 'image/png',
+            mimeType: draft.webFile
+              ? `image/${draft.webFile.ext}`
+              : "image/png",
             fileSizeBytes: draft.webFile?.bytes.length ?? 0,
             width: 0,
             height: 0,
             displayOrder: index,
-            checksumSha256: '',
+            checksumSha256: "",
             createdAt: new Date().toISOString(),
           });
         }
@@ -303,9 +309,8 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
       return resolved;
     }
 
-    const { imageStorageService } = await import(
-      '@/core/storage/imageStorageService'
-    );
+    const { imageStorageService } =
+      await import("@/core/storage/imageStorageService");
     const newDrafts = drafts.filter((d) => !d.stored);
     const imported =
       newDrafts.length > 0
@@ -336,7 +341,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
   const handleSave = useCallback(async () => {
     if (!title.trim()) {
-      Alert.alert('Validation Error', 'Please enter a title for this Dua.');
+      Alert.alert("Validation Error", "Please enter a title for this Dua.");
       return;
     }
 
@@ -347,9 +352,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
       const [resolvedDuaImages, resolvedMeaningImages, resolvedBenefitsImages] =
         await Promise.all([
-          resolveSectionImages(duaImages, duaId, 'dua'),
-          resolveSectionImages(meaningImages, duaId, 'meaning'),
-          resolveSectionImages(benefitsImages, duaId, 'benefits'),
+          resolveSectionImages(duaImages, duaId, "dua"),
+          resolveSectionImages(meaningImages, duaId, "meaning"),
+          resolveSectionImages(benefitsImages, duaId, "benefits"),
         ]);
 
       const category = categories.find((c) => c.id === selectedCategoryId);
@@ -397,10 +402,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
         ? await updateDua(duaPayload)
         : await createDua(duaPayload);
 
-      if (removedStoredImages.length > 0 && Platform.OS !== 'web') {
-        const { imageStorageService } = await import(
-          '@/core/storage/imageStorageService'
-        );
+      if (removedStoredImages.length > 0 && Platform.OS !== "web") {
+        const { imageStorageService } =
+          await import("@/core/storage/imageStorageService");
         await Promise.all(
           removedStoredImages.map((img) =>
             imageStorageService.deleteStoredImage(img),
@@ -415,8 +419,8 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
       }
     } catch (err) {
       Alert.alert(
-        'Save Failed',
-        err instanceof Error ? err.message : 'Could not save Dua.',
+        "Save Failed",
+        err instanceof Error ? err.message : "Could not save Dua.",
       );
     } finally {
       setSaving(false);
@@ -449,7 +453,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View
         style={[
@@ -471,7 +475,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
         </Pressable>
 
         <Text style={[TYPOGRAPHY.headline, { color: colors.textPrimary }]}>
-          {isEditing ? 'Edit Dua' : 'New Dua'}
+          {isEditing ? "Edit Dua" : "New Dua"}
         </Text>
 
         <Pressable
@@ -485,7 +489,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
           {saving ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
-            <Text style={[TYPOGRAPHY.callout, { color: '#FFFFFF' }]}>Save</Text>
+            <Text style={[TYPOGRAPHY.callout, { color: "#FFFFFF" }]}>Save</Text>
           )}
         </Pressable>
       </View>
@@ -585,7 +589,7 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
                   <Text
                     style={[
                       TYPOGRAPHY.callout,
-                      { color: active ? '#FFFFFF' : colors.textPrimary },
+                      { color: active ? "#FFFFFF" : colors.textPrimary },
                     ]}
                   >
                     {cat.name}
@@ -662,9 +666,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
           <ImageDraftList
             images={duaImages}
-            onAdd={() => pickImagesForSection('dua')}
-            onMove={(idx, dir) => moveImage('dua', idx, dir)}
-            onRemove={(idx) => removeImage('dua', idx)}
+            onAdd={() => pickImagesForSection("dua")}
+            onMove={(idx, dir) => moveImage("dua", idx, dir)}
+            onRemove={(idx) => removeImage("dua", idx)}
           />
         </View>
 
@@ -681,9 +685,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
           <ImageDraftList
             images={meaningImages}
-            onAdd={() => pickImagesForSection('meaning')}
-            onMove={(idx, dir) => moveImage('meaning', idx, dir)}
-            onRemove={(idx) => removeImage('meaning', idx)}
+            onAdd={() => pickImagesForSection("meaning")}
+            onMove={(idx, dir) => moveImage("meaning", idx, dir)}
+            onRemove={(idx) => removeImage("meaning", idx)}
           />
 
           <TextInput
@@ -717,9 +721,9 @@ export function DuaForm({ initialDua, onSuccess }: DuaFormProps) {
 
           <ImageDraftList
             images={benefitsImages}
-            onAdd={() => pickImagesForSection('benefits')}
-            onMove={(idx, dir) => moveImage('benefits', idx, dir)}
-            onRemove={(idx) => removeImage('benefits', idx)}
+            onAdd={() => pickImagesForSection("benefits")}
+            onMove={(idx, dir) => moveImage("benefits", idx, dir)}
+            onRemove={(idx) => removeImage("benefits", idx)}
           />
 
           <TextInput
@@ -919,9 +923,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: SPACING.md,
     paddingBottom: SPACING.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -929,16 +933,16 @@ const styles = StyleSheet.create({
   headerButton: {
     width: 40,
     height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   saveButton: {
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs + 2,
     borderRadius: RADII.full,
     minWidth: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   scrollContent: {
     padding: SPACING.md,
@@ -951,9 +955,9 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   input: {
     ...TYPOGRAPHY.body,
@@ -964,15 +968,15 @@ const styles = StyleSheet.create({
   },
   multilineInput: {
     minHeight: 96,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
   chipRow: {
     gap: SPACING.xs,
     paddingVertical: SPACING.xs,
   },
   chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: SPACING.xs,
   },
   chip: {
@@ -985,8 +989,8 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   imageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.sm,
     padding: SPACING.xs + 2,
     borderRadius: RADII.md,
@@ -998,24 +1002,24 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   imageControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.xs,
   },
   iconBtn: {
     width: 34,
     height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   addImageButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: SPACING.xs,
     paddingVertical: SPACING.sm + 2,
     borderRadius: RADII.md,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: "dashed",
   },
 });

@@ -1,158 +1,335 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dua Library — A premium, local-first Islamic Dua library</title>
-  <meta name="description" content="A premium, local-first Islamic Dua library built with native Rust performance, local SQLite + SHA-256 image storage, and a structured 3-section model." />
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <div class="page-shell">
-    <!-- Top Pill-Style Header -->
-    <header class="top-header">
-      <nav class="pill-nav" aria-label="Primary Navigation">
-        <a href="#top" class="brand-link">
-          <span class="brand-icon" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-              <rect x="8" y="8" width="104" height="104" rx="28" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2" stroke-opacity="0.16" />
-              <path d="M36 86V49C36 35.745 46.745 25 60 25C73.255 25 84 35.745 84 49V86" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.35" />
-              <path d="M60 40C56.5 40 53.5 42.3 52.5 45.5C55.2 44.3 58.3 45.2 59.8 47.7C61.3 50.2 60.6 53.4 58.3 55.1C61.7 56.1 65.4 54.4 66.8 51.1C68.2 47.8 66.9 43.9 63.8 42.1C62.6 40.7 61.3 40 60 40Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M28 64C39 60.5 50 62 60 68C70 62 81 60.5 92 64V88C81 84.5 70 86 60 92C50 86 39 84.5 28 88V64Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M60 68V92" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-              <path d="M37 72.5C43.5 71.2 49.5 72.3 54 75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.6" />
-              <path d="M83 72.5C76.5 71.2 70.5 72.3 66 75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.6" />
-            </svg>
-          </span>
-          <span class="brand-name">Dua Library</span>
-        </a>
-
-        <div class="nav-links">
-          <a href="#features" class="nav-pill">Features</a>
-          <a href="#model" class="nav-pill">3-Section Model</a>
-          <a href="https://github.com/jabirking-ux/dua-library/releases" target="_blank" rel="noopener noreferrer" class="nav-pill nav-pill-accent">Download</a>
-        </div>
-
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle Light/Dark theme" title="Toggle Light/Dark theme">
-          <span class="theme-icon-light" aria-hidden="true">☀</span>
-          <span class="theme-icon-dark" aria-hidden="true">☾</span>
-        </button>
-      </nav>
-    </header>
-
-    <main id="top">
-      <!-- Hero Section -->
-      <section class="hero">
-        <div class="hero-logo" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-            <rect x="8" y="8" width="104" height="104" rx="28" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2" stroke-opacity="0.16" />
-            <path d="M36 86V49C36 35.745 46.745 25 60 25C73.255 25 84 35.745 84 49V86" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.35" />
-            <path d="M60 40C56.5 40 53.5 42.3 52.5 45.5C55.2 44.3 58.3 45.2 59.8 47.7C61.3 50.2 60.6 53.4 58.3 55.1C61.7 56.1 65.4 54.4 66.8 51.1C68.2 47.8 66.9 43.9 63.8 42.1C62.6 40.7 61.3 40 60 40Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M28 64C39 60.5 50 62 60 68C70 62 81 60.5 92 64V88C81 84.5 70 86 60 92C50 86 39 84.5 28 88V64Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M60 68V92" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-            <path d="M37 72.5C43.5 71.2 49.5 72.3 54 75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.6" />
-            <path d="M83 72.5C76.5 71.2 70.5 72.3 66 75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.6" />
-          </svg>
-        </div>
-
-        <span class="accent-badge">Desktop App • Local-First</span>
-        <h1 class="hero-title">Dua Library</h1>
-        <p class="hero-tagline">A premium, local-first Islamic Dua library</p>
-
-        <div class="hero-actions">
-          <a href="https://github.com/jabirking-ux/dua-library/releases" target="_blank" rel="noopener noreferrer" class="btn-primary">
-            Download Latest Release
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dua Library — A premium, local-first Islamic Dua library</title>
+    <meta
+      name="description"
+      content="A premium, local-first Islamic Dua library built with native Rust performance, local SQLite + SHA-256 image storage, and a structured 3-section model."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <!-- Top Pill-Style Header -->
+      <header class="top-header">
+        <nav class="pill-nav" aria-label="Primary Navigation">
+          <a href="#top" class="brand-link">
+            <span class="brand-icon" aria-hidden="true">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 120 120"
+                fill="none"
+              >
+                <rect
+                  x="8"
+                  y="8"
+                  width="104"
+                  height="104"
+                  rx="28"
+                  fill="currentColor"
+                  fill-opacity="0.06"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-opacity="0.16"
+                />
+                <path
+                  d="M36 86V49C36 35.745 46.745 25 60 25C73.255 25 84 35.745 84 49V86"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-opacity="0.35"
+                />
+                <path
+                  d="M60 40C56.5 40 53.5 42.3 52.5 45.5C55.2 44.3 58.3 45.2 59.8 47.7C61.3 50.2 60.6 53.4 58.3 55.1C61.7 56.1 65.4 54.4 66.8 51.1C68.2 47.8 66.9 43.9 63.8 42.1C62.6 40.7 61.3 40 60 40Z"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M28 64C39 60.5 50 62 60 68C70 62 81 60.5 92 64V88C81 84.5 70 86 60 92C50 86 39 84.5 28 88V64Z"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M60 68V92"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M37 72.5C43.5 71.2 49.5 72.3 54 75"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-opacity="0.6"
+                />
+                <path
+                  d="M83 72.5C76.5 71.2 70.5 72.3 66 75"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-opacity="0.6"
+                />
+              </svg>
+            </span>
+            <span class="brand-name">Dua Library</span>
           </a>
-          <a href="#model" class="btn-secondary">
-            Explore 3-Section Model
-          </a>
-        </div>
-      </section>
 
-      <!-- Interactive 3-Section Model -->
-      <section id="model" class="section-block">
-        <div class="section-header">
-          <span class="accent-badge">Structured Reading</span>
-          <h2>The 3-Section Model</h2>
-          <p class="section-subtitle">Every dua is organized into three focused, distraction-free layers.</p>
-        </div>
-
-        <div class="model-grid" role="tablist" aria-label="3-Section Model Preview">
-          <button type="button" class="model-card is-active" data-section="dua" role="tab" aria-selected="true">
-            <span class="accent-badge">Section 1</span>
-            <h3>1. The Dua — Images Only</h3>
-            <p>High-resolution Arabic calligraphy and scanned script pages with zero visual clutter.</p>
-          </button>
-
-          <button type="button" class="model-card" data-section="meaning" role="tab" aria-selected="false">
-            <span class="accent-badge">Section 2</span>
-            <h3>2. The Meaning — Images + Text</h3>
-            <p>Side-by-side translation and contextual notes paired with supporting reference images.</p>
-          </button>
-
-          <button type="button" class="model-card" data-section="benefits" role="tab" aria-selected="false">
-            <span class="accent-badge">Section 3</span>
-            <h3>3. The Benefits — Images + Text</h3>
-            <p>Authentic virtues, narrations, and practical reflections stored alongside visual cards.</p>
-          </button>
-        </div>
-
-        <div class="model-preview surface-card" aria-live="polite">
-          <div class="preview-header">
-            <span id="preview-badge" class="accent-badge">1. The Dua — Images Only</span>
-            <span class="preview-meta">Local SHA-256 Asset</span>
+          <div class="nav-links">
+            <a href="#features" class="nav-pill">Features</a>
+            <a href="#model" class="nav-pill">3-Section Model</a>
+            <a
+              href="https://github.com/jabirking-ux/dua-library/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="nav-pill nav-pill-accent"
+              >Download</a
+            >
           </div>
-          <div id="preview-body" class="preview-body">
-            <div class="preview-image-box">
-              <span class="preview-arabic">رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً</span>
-              <span class="preview-caption">Calligraphy &amp; Script Image Canvas</span>
+
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Toggle Light/Dark theme"
+            title="Toggle Light/Dark theme"
+          >
+            <span class="theme-icon-light" aria-hidden="true">☀</span>
+            <span class="theme-icon-dark" aria-hidden="true">☾</span>
+          </button>
+        </nav>
+      </header>
+
+      <main id="top">
+        <!-- Hero Section -->
+        <section class="hero">
+          <div class="hero-logo" aria-hidden="true">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 120 120"
+              fill="none"
+            >
+              <rect
+                x="8"
+                y="8"
+                width="104"
+                height="104"
+                rx="28"
+                fill="currentColor"
+                fill-opacity="0.06"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-opacity="0.16"
+              />
+              <path
+                d="M36 86V49C36 35.745 46.745 25 60 25C73.255 25 84 35.745 84 49V86"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-opacity="0.35"
+              />
+              <path
+                d="M60 40C56.5 40 53.5 42.3 52.5 45.5C55.2 44.3 58.3 45.2 59.8 47.7C61.3 50.2 60.6 53.4 58.3 55.1C61.7 56.1 65.4 54.4 66.8 51.1C68.2 47.8 66.9 43.9 63.8 42.1C62.6 40.7 61.3 40 60 40Z"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M28 64C39 60.5 50 62 60 68C70 62 81 60.5 92 64V88C81 84.5 70 86 60 92C50 86 39 84.5 28 88V64Z"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M60 68V92"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
+              <path
+                d="M37 72.5C43.5 71.2 49.5 72.3 54 75"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-opacity="0.6"
+              />
+              <path
+                d="M83 72.5C76.5 71.2 70.5 72.3 66 75"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-opacity="0.6"
+              />
+            </svg>
+          </div>
+
+          <span class="accent-badge">Desktop App • Local-First</span>
+          <h1 class="hero-title">Dua Library</h1>
+          <p class="hero-tagline">A premium, local-first Islamic Dua library</p>
+
+          <div class="hero-actions">
+            <a
+              href="https://github.com/jabirking-ux/dua-library/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary"
+            >
+              Download Latest Release
+            </a>
+            <a href="#model" class="btn-secondary"> Explore 3-Section Model </a>
+          </div>
+        </section>
+
+        <!-- Interactive 3-Section Model -->
+        <section id="model" class="section-block">
+          <div class="section-header">
+            <span class="accent-badge">Structured Reading</span>
+            <h2>The 3-Section Model</h2>
+            <p class="section-subtitle">
+              Every dua is organized into three focused, distraction-free
+              layers.
+            </p>
+          </div>
+
+          <div
+            class="model-grid"
+            role="tablist"
+            aria-label="3-Section Model Preview"
+          >
+            <button
+              type="button"
+              class="model-card is-active"
+              data-section="dua"
+              role="tab"
+              aria-selected="true"
+            >
+              <span class="accent-badge">Section 1</span>
+              <h3>1. The Dua — Images Only</h3>
+              <p>
+                High-resolution Arabic calligraphy and scanned script pages with
+                zero visual clutter.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              class="model-card"
+              data-section="meaning"
+              role="tab"
+              aria-selected="false"
+            >
+              <span class="accent-badge">Section 2</span>
+              <h3>2. The Meaning — Images + Text</h3>
+              <p>
+                Side-by-side translation and contextual notes paired with
+                supporting reference images.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              class="model-card"
+              data-section="benefits"
+              role="tab"
+              aria-selected="false"
+            >
+              <span class="accent-badge">Section 3</span>
+              <h3>3. The Benefits — Images + Text</h3>
+              <p>
+                Authentic virtues, narrations, and practical reflections stored
+                alongside visual cards.
+              </p>
+            </button>
+          </div>
+
+          <div class="model-preview surface-card" aria-live="polite">
+            <div class="preview-header">
+              <span id="preview-badge" class="accent-badge"
+                >1. The Dua — Images Only</span
+              >
+              <span class="preview-meta">Local SHA-256 Asset</span>
+            </div>
+            <div id="preview-body" class="preview-body">
+              <div class="preview-image-box">
+                <span class="preview-arabic">رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً</span>
+                <span class="preview-caption"
+                  >Calligraphy &amp; Script Image Canvas</span
+                >
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Feature Highlights -->
-      <section id="features" class="section-block">
-        <div class="section-header">
-          <span class="accent-badge">Built for Reliability</span>
-          <h2>Feature Highlights</h2>
-          <p class="section-subtitle">Engineered for speed, privacy, and long-term preservation.</p>
-        </div>
+        <!-- Feature Highlights -->
+        <section id="features" class="section-block">
+          <div class="section-header">
+            <span class="accent-badge">Built for Reliability</span>
+            <h2>Feature Highlights</h2>
+            <p class="section-subtitle">
+              Engineered for speed, privacy, and long-term preservation.
+            </p>
+          </div>
 
-        <div class="features-grid">
-          <article class="feature-card surface-card">
-            <span class="accent-badge">Speed</span>
-            <h3>Native Rust Performance</h3>
-            <p>Instant startup, smooth scrolling, and low memory usage powered by a native Rust backend.</p>
-          </article>
+          <div class="features-grid">
+            <article class="feature-card surface-card">
+              <span class="accent-badge">Speed</span>
+              <h3>Native Rust Performance</h3>
+              <p>
+                Instant startup, smooth scrolling, and low memory usage powered
+                by a native Rust backend.
+              </p>
+            </article>
 
-          <article class="feature-card surface-card">
-            <span class="accent-badge">Integrity</span>
-            <h3>Local SQLite + SHA-256 Image Storage</h3>
-            <p>All entries live in a local SQLite database with content-addressed SHA-256 image deduplication.</p>
-          </article>
+            <article class="feature-card surface-card">
+              <span class="accent-badge">Integrity</span>
+              <h3>Local SQLite + SHA-256 Image Storage</h3>
+              <p>
+                All entries live in a local SQLite database with
+                content-addressed SHA-256 image deduplication.
+              </p>
+            </article>
 
-          <article class="feature-card surface-card">
-            <span class="accent-badge">Portability</span>
-            <h3>ZIP Backup &amp; Restore</h3>
-            <p>Export your entire library—database and images—into a single portable ZIP archive anytime.</p>
-          </article>
+            <article class="feature-card surface-card">
+              <span class="accent-badge">Portability</span>
+              <h3>ZIP Backup &amp; Restore</h3>
+              <p>
+                Export your entire library—database and images—into a single
+                portable ZIP archive anytime.
+              </p>
+            </article>
 
-          <article class="feature-card surface-card">
-            <span class="accent-badge">Up-to-Date</span>
-            <h3>Silent Auto-Updates</h3>
-            <p>Seamless background updates keep your desktop app current without interrupting your reading.</p>
-          </article>
-        </div>
-      </section>
-    </main>
+            <article class="feature-card surface-card">
+              <span class="accent-badge">Up-to-Date</span>
+              <h3>Silent Auto-Updates</h3>
+              <p>
+                Seamless background updates keep your desktop app current
+                without interrupting your reading.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
 
-    <footer class="site-footer">
-      <p>Dua Library &bull; Local-first Islamic Dua manager</p>
-      <a href="https://github.com/jabirking-ux/dua-library/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
-    </footer>
-  </div>
+      <footer class="site-footer">
+        <p>Dua Library &bull; Local-first Islamic Dua manager</p>
+        <a
+          href="https://github.com/jabirking-ux/dua-library/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub Releases</a
+        >
+      </footer>
+    </div>
 
-  <script src="app.js"></script>
-</body>
+    <script src="app.js"></script>
+  </body>
 </html>

@@ -1,11 +1,14 @@
-import React, { Component, ErrorInfo, ReactNode, useEffect } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { ThemeProvider, useTheme } from '@/shared/theme/ThemeProvider';
+import React, { Component, ErrorInfo, ReactNode, useEffect } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+} from "react-native-safe-area-context";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { ThemeProvider, useTheme } from "@/shared/theme/ThemeProvider";
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -18,7 +21,7 @@ class AppErrorBoundary extends Component<
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('AppErrorBoundary caught:', error, info);
+    console.error("AppErrorBoundary caught:", error, info);
   }
 
   override render() {
@@ -44,11 +47,11 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style={isDark ? "light" : "dark"} />
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: Platform.OS === 'web' ? 'none' : 'default',
+          animation: Platform.OS === "web" ? "none" : "default",
           contentStyle: { backgroundColor: colors.background },
         }}
       >
@@ -57,14 +60,14 @@ function RootNavigator() {
           name="categories/index"
           options={{
             headerShown: false,
-            presentation: 'card',
+            presentation: "card",
           }}
         />
         <Stack.Screen
           name="duas/new"
           options={{
             headerShown: false,
-            presentation: 'modal',
+            presentation: "modal",
           }}
         />
         <Stack.Screen
@@ -77,7 +80,7 @@ function RootNavigator() {
           name="duas/edit/[id]"
           options={{
             headerShown: false,
-            presentation: 'modal',
+            presentation: "modal",
           }}
         />
       </Stack>
@@ -86,7 +89,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const RootWrapper = Platform.OS === 'web' ? View : GestureHandlerRootView;
+  const RootWrapper = Platform.OS === "web" ? View : GestureHandlerRootView;
   return (
     <AppErrorBoundary>
       <RootWrapper style={styles.root}>
@@ -113,20 +116,20 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 24,
-    backgroundColor: '#F6F7F5',
+    backgroundColor: "#F6F7F5",
   },
   errorTitle: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#C63D3D',
+    fontWeight: "700",
+    color: "#C63D3D",
     marginBottom: 8,
   },
   errorBody: {
     fontSize: 14,
-    color: '#141A18',
-    textAlign: 'center',
+    color: "#141A18",
+    textAlign: "center",
   },
 });

@@ -1,16 +1,25 @@
-import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import type { BackupRepository } from '@/features/backup/services/zipBackupService';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { ThemeMode, useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+import React, { useMemo, useState } from "react";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { BackupRepository } from "@/features/backup/services/zipBackupService";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { ThemeMode, useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 const THEME_MODES: { value: ThemeMode; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
 ];
 
 export default function SettingsScreen() {
@@ -98,52 +107,52 @@ export default function SettingsScreen() {
 
   const getBackupService = async () => {
     if (!backupService) {
-      throw new Error('Database is not initialized yet.');
+      throw new Error("Database is not initialized yet.");
     }
-    const { createZipBackupService } = await import(
-      '@/features/backup/services/zipBackupService'
-    );
+    const { createZipBackupService } =
+      await import("@/features/backup/services/zipBackupService");
     return createZipBackupService({ repository: backupService });
   };
 
   const handleExportBackup = async () => {
     if (!backupService) {
-      Alert.alert('Unavailable', 'Database is not initialized yet.');
+      Alert.alert("Unavailable", "Database is not initialized yet.");
       return;
     }
-    setBusyAction('export');
+    setBusyAction("export");
     try {
-      if (Platform.OS === 'web') {
-        Alert.alert('Export', 'ZIP export is available on mobile.');
+      if (Platform.OS === "web") {
+        Alert.alert("Export", "ZIP export is available on mobile.");
         return;
       }
-      const FileSystem = await import('expo-file-system');
-      const Sharing = await import('expo-sharing');
+      const FileSystem = await import("expo-file-system");
+      const Sharing = await import("expo-sharing");
       const service = await getBackupService();
-      const cacheDir = FileSystem.cacheDirectory ?? FileSystem.documentDirectory;
+      const cacheDir =
+        FileSystem.cacheDirectory ?? FileSystem.documentDirectory;
       if (!cacheDir) {
-        throw new Error('No writable directory available for backup.');
+        throw new Error("No writable directory available for backup.");
       }
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
       const destUri = `${cacheDir}dua-library-backup-${timestamp}.zip`;
       const result = await service.exportLibrary(destUri);
 
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
         await Sharing.shareAsync(result.destinationZipUri, {
-          mimeType: 'application/zip',
-          dialogTitle: 'Export Dua Library Backup',
+          mimeType: "application/zip",
+          dialogTitle: "Export Dua Library Backup",
         });
       } else {
         Alert.alert(
-          'Backup Created',
+          "Backup Created",
           `Exported ${result.duaCount} Duas and ${result.imageCount} images to ${result.destinationZipUri}`,
         );
       }
     } catch (err) {
       Alert.alert(
-        'Export Failed',
-        err instanceof Error ? err.message : 'Could not export backup.',
+        "Export Failed",
+        err instanceof Error ? err.message : "Could not export backup.",
       );
     } finally {
       setBusyAction(null);
@@ -152,70 +161,67 @@ export default function SettingsScreen() {
 
   const handleRestoreBackup = async () => {
     if (!backupService) {
-      Alert.alert('Unavailable', 'Database is not initialized yet.');
+      Alert.alert("Unavailable", "Database is not initialized yet.");
       return;
     }
     try {
-      if (Platform.OS === 'web') {
-        Alert.alert('Restore', 'ZIP restore is available on mobile.');
+      if (Platform.OS === "web") {
+        Alert.alert("Restore", "ZIP restore is available on mobile.");
         return;
       }
-      const DocumentPicker = await import('expo-document-picker');
+      const DocumentPicker = await import("expo-document-picker");
       const picked = await DocumentPicker.getDocumentAsync({
-        type: ['application/zip', 'application/x-zip-compressed', '*/*'],
+        type: ["application/zip", "application/x-zip-compressed", "*/*"],
         copyToCacheDirectory: true,
       });
       if (picked.canceled || !picked.assets[0]) return;
 
       const zipUri = picked.assets[0].uri;
-      setBusyAction('inspect');
+      setBusyAction("inspect");
       const service = await getBackupService();
       const inspection = await service.inspectBackup(zipUri);
       setBusyAction(null);
 
       Alert.alert(
-        'Restore Backup',
+        "Restore Backup",
         `Found ${inspection.duaCount} Duas (${inspection.newDuaCount} new, ${inspection.duplicateCount} existing), ${inspection.categoryCount} categories, ${inspection.tagCount} tags, and ${inspection.imageCount} images.\n\nChoose how to restore:`,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: "Cancel", style: "cancel" },
           {
-            text: 'Merge',
-            onPress: () => void executeRestore(zipUri, 'merge'),
+            text: "Merge",
+            onPress: () => void executeRestore(zipUri, "merge"),
           },
           {
-            text: 'Replace All',
-            style: 'destructive',
-            onPress: () => void executeRestore(zipUri, 'replace'),
+            text: "Replace All",
+            style: "destructive",
+            onPress: () => void executeRestore(zipUri, "replace"),
           },
         ],
       );
     } catch (err) {
       setBusyAction(null);
       Alert.alert(
-        'Restore Failed',
-        err instanceof Error ? err.message : 'Could not read backup file.',
+        "Restore Failed",
+        err instanceof Error ? err.message : "Could not read backup file.",
       );
     }
   };
 
-  const executeRestore = async (
-    zipUri: string,
-    mode: 'merge' | 'replace',
-  ) => {
+  const executeRestore = async (zipUri: string, mode: "merge" | "replace") => {
     if (!backupService) return;
-    setBusyAction('restore');
+    setBusyAction("restore");
     try {
       const service = await getBackupService();
       const result = await service.restoreBackup(zipUri, mode);
       await refreshDuas();
       Alert.alert(
-        'Restore Complete',
+        "Restore Complete",
         `Restored ${result.restoredDuaCount} Duas and ${result.restoredImageCount} images.`,
       );
     } catch (err) {
       Alert.alert(
-        'Restore Failed',
-        err instanceof Error ? err.message : 'Could not restore backup.',
+        "Restore Failed",
+        err instanceof Error ? err.message : "Could not restore backup.",
       );
     } finally {
       setBusyAction(null);
@@ -224,10 +230,10 @@ export default function SettingsScreen() {
 
   const handleCleanupOrphanedImages = async () => {
     if (!repository) {
-      Alert.alert('Unavailable', 'Database is not initialized yet.');
+      Alert.alert("Unavailable", "Database is not initialized yet.");
       return;
     }
-    setBusyAction('cleanup');
+    setBusyAction("cleanup");
     try {
       const allDuas = await repository.listDuas({ limit: 10000, offset: 0 });
       const referencedUris = new Set<string>();
@@ -243,28 +249,27 @@ export default function SettingsScreen() {
         }
       }
       let removedCount = 0;
-      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-        const { invoke } = await import('@tauri-apps/api/core');
-        removedCount = await invoke<number>('cleanup_orphaned_images_cmd', {
+      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        removedCount = await invoke<number>("cleanup_orphaned_images_cmd", {
           referencedUris: Array.from(referencedUris),
         });
       } else {
-        const { imageStorageService } = await import(
-          '@/core/storage/imageStorageService'
-        );
+        const { imageStorageService } =
+          await import("@/core/storage/imageStorageService");
         removedCount =
           await imageStorageService.cleanupOrphanedFiles(referencedUris);
       }
       Alert.alert(
-        'Storage Cleaned',
+        "Storage Cleaned",
         removedCount === 0
-          ? 'No orphaned image files found.'
-          : `Removed ${removedCount} orphaned image file${removedCount === 1 ? '' : 's'}.`,
+          ? "No orphaned image files found."
+          : `Removed ${removedCount} orphaned image file${removedCount === 1 ? "" : "s"}.`,
       );
     } catch (err) {
       Alert.alert(
-        'Cleanup Failed',
-        err instanceof Error ? err.message : 'Could not clean up images.',
+        "Cleanup Failed",
+        err instanceof Error ? err.message : "Could not clean up images.",
       );
     } finally {
       setBusyAction(null);
@@ -274,7 +279,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top']}
+      edges={["top"]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
@@ -311,7 +316,7 @@ export default function SettingsScreen() {
                       style={[
                         styles.themeOptionText,
                         {
-                          color: active ? '#FFFFFF' : colors.textPrimary,
+                          color: active ? "#FFFFFF" : colors.textPrimary,
                         },
                       ]}
                     >
@@ -343,11 +348,7 @@ export default function SettingsScreen() {
               ]}
             >
               <View style={styles.actionLeft}>
-                <SvgIcon
-                  name="backup/backup"
-                  size={22}
-                  color={colors.accent}
-                />
+                <SvgIcon name="backup/backup" size={22} color={colors.accent} />
                 <View style={styles.actionTextGroup}>
                   <Text
                     style={[styles.actionTitle, { color: colors.textPrimary }]}
@@ -364,7 +365,7 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
               </View>
-              {busyAction === 'export' ? (
+              {busyAction === "export" ? (
                 <ActivityIndicator size="small" color={colors.accent} />
               ) : null}
             </Pressable>
@@ -403,7 +404,7 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
               </View>
-              {busyAction === 'inspect' || busyAction === 'restore' ? (
+              {busyAction === "inspect" || busyAction === "restore" ? (
                 <ActivityIndicator size="small" color={colors.accent} />
               ) : null}
             </Pressable>
@@ -450,7 +451,7 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
               </View>
-              {busyAction === 'cleanup' ? (
+              {busyAction === "cleanup" ? (
                 <ActivityIndicator size="small" color={colors.accent} />
               ) : null}
             </Pressable>
@@ -478,17 +479,17 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: SPACING.sm,
     marginLeft: SPACING.xs,
   },
   card: {
     borderRadius: RADII.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   themeRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     padding: SPACING.sm,
     gap: SPACING.sm,
   },
@@ -496,21 +497,21 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: RADII.md,
-    alignItems: 'center',
+    alignItems: "center",
   },
   themeOptionText: {
     ...TYPOGRAPHY.callout,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: SPACING.md,
   },
   actionLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.md,
     flex: 1,
   },

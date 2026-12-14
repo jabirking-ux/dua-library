@@ -1,14 +1,9 @@
-import * as FileSystem from 'expo-file-system';
-import JSZip from 'jszip';
+import * as FileSystem from "expo-file-system";
+import JSZip from "jszip";
 
-import { BackupError } from '@/core/errors/AppError';
-import type {
-  Category,
-  Dua,
-  DuaImage,
-  Tag,
-} from '@/features/duas/types/dua';
-import { APP_CONSTANTS } from '@/shared/constants/appConstants';
+import { BackupError } from "@/core/errors/AppError";
+import type { Category, Dua, DuaImage, Tag } from "@/features/duas/types/dua";
+import { APP_CONSTANTS } from "@/shared/constants/appConstants";
 
 export interface BackupManifest {
   formatVersion: number;
@@ -39,7 +34,7 @@ export interface ExportBackupResult {
 }
 
 export interface RestoreBackupResult {
-  mode: 'merge' | 'replace';
+  mode: "merge" | "replace";
   restoredDuaCount: number;
   skippedDuaCount: number;
   restoredCategoryCount: number;
@@ -70,12 +65,12 @@ export interface ZipBackupServiceDependencies {
 }
 
 const MIME_TO_EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/heic': 'heic',
-  'image/heif': 'heif',
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "image/heif": "heif",
 };
 
 function getImageExtension(image: DuaImage): string {
@@ -96,7 +91,7 @@ function getImageExtension(image: DuaImage): string {
     return mimeExt;
   }
 
-  return 'jpg';
+  return "jpg";
 }
 
 function collectDuaImages(dua: Dua): DuaImage[] {
@@ -108,15 +103,15 @@ function collectDuaImages(dua: Dua): DuaImage[] {
 }
 
 function validateManifest(raw: unknown): BackupManifest {
-  if (typeof raw !== 'object' || raw === null) {
-    throw new BackupError('Invalid manifest.json: expected a JSON object.');
+  if (typeof raw !== "object" || raw === null) {
+    throw new BackupError("Invalid manifest.json: expected a JSON object.");
   }
 
   const obj = raw as Record<string, unknown>;
 
-  if (typeof obj.formatVersion !== 'number') {
+  if (typeof obj.formatVersion !== "number") {
     throw new BackupError(
-      'Invalid manifest.json: missing or invalid formatVersion.',
+      "Invalid manifest.json: missing or invalid formatVersion.",
     );
   }
 
@@ -126,8 +121,8 @@ function validateManifest(raw: unknown): BackupManifest {
     );
   }
 
-  if (typeof obj.createdAt !== 'string') {
-    throw new BackupError('Invalid manifest.json: missing createdAt.');
+  if (typeof obj.createdAt !== "string") {
+    throw new BackupError("Invalid manifest.json: missing createdAt.");
   }
 
   if (
@@ -136,7 +131,7 @@ function validateManifest(raw: unknown): BackupManifest {
     !Array.isArray(obj.duas)
   ) {
     throw new BackupError(
-      'Invalid manifest.json: categories, tags, and duas must be arrays.',
+      "Invalid manifest.json: categories, tags, and duas must be arrays.",
     );
   }
 
@@ -156,7 +151,7 @@ export class ZipBackupService {
 
   constructor(deps: ZipBackupServiceDependencies) {
     this.repository = deps.repository;
-    const baseDocDir = FileSystem.documentDirectory ?? 'file:///documents/';
+    const baseDocDir = FileSystem.documentDirectory ?? "file:///documents/";
     this.originalsDirUri =
       deps.originalsDirUri ??
       `${baseDocDir}${APP_CONSTANTS.imagesRootDirName}/${APP_CONSTANTS.originalsDirName}/`;
@@ -180,11 +175,11 @@ export class ZipBackupService {
       };
 
       const zip = new JSZip();
-      zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+      zip.file("manifest.json", JSON.stringify(manifest, null, 2));
 
-      const imagesFolder = zip.folder('images');
+      const imagesFolder = zip.folder("images");
       if (!imagesFolder) {
-        throw new BackupError('Failed to create images folder in ZIP archive.');
+        throw new BackupError("Failed to create images folder in ZIP archive.");
       }
 
       const seenImageIds = new Set<string>();
@@ -213,7 +208,7 @@ export class ZipBackupService {
         }
       }
 
-      const zipBase64 = await zip.generateAsync({ type: 'base64' });
+      const zipBase64 = await zip.generateAsync({ type: "base64" });
       await FileSystem.writeAsStringAsync(destinationZipUri, zipBase64, {
         encoding: FileSystem.EncodingType.Base64,
       });
@@ -267,7 +262,7 @@ export class ZipBackupService {
 
   async restoreBackup(
     zipUri: string,
-    mode: 'merge' | 'replace',
+    mode: "merge" | "replace",
   ): Promise<RestoreBackupResult> {
     const { zip, manifest } = await this.loadAndValidateZip(zipUri);
 
@@ -275,7 +270,7 @@ export class ZipBackupService {
     const existingDuaIds = new Set(existingDuas.map((d) => d.id));
 
     const duasToRestore =
-      mode === 'merge'
+      mode === "merge"
         ? manifest.duas.filter((d) => !existingDuaIds.has(d.id))
         : manifest.duas;
 
@@ -303,7 +298,7 @@ export class ZipBackupService {
           );
         }
 
-        const base64Data = await zipEntry.async('base64');
+        const base64Data = await zipEntry.async("base64");
         if (!base64Data || base64Data.length === 0) {
           throw new BackupError(
             `Backup integrity check failed: empty image data for ${archivePath}.`,
@@ -369,7 +364,7 @@ export class ZipBackupService {
       }));
 
       // 3. Commit to repository
-      if (mode === 'merge') {
+      if (mode === "merge") {
         await this.repository.mergeBackupData({
           categories: manifest.categories,
           tags: manifest.tags,
@@ -428,21 +423,21 @@ export class ZipBackupService {
     try {
       zip = await JSZip.loadAsync(zipBase64, { base64: true });
     } catch (error) {
-      throw new BackupError('Corrupt or invalid ZIP archive.', error);
+      throw new BackupError("Corrupt or invalid ZIP archive.", error);
     }
 
-    const manifestFile = zip.file('manifest.json');
+    const manifestFile = zip.file("manifest.json");
     if (!manifestFile) {
-      throw new BackupError('Invalid backup archive: missing manifest.json.');
+      throw new BackupError("Invalid backup archive: missing manifest.json.");
     }
 
     let parsedManifest: unknown;
     try {
-      const manifestText = await manifestFile.async('string');
+      const manifestText = await manifestFile.async("string");
       parsedManifest = JSON.parse(manifestText);
     } catch (error) {
       throw new BackupError(
-        'Invalid backup archive: manifest.json is not valid JSON.',
+        "Invalid backup archive: manifest.json is not valid JSON.",
         error,
       );
     }

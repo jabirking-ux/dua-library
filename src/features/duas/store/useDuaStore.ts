@@ -1,13 +1,8 @@
-import { create } from 'zustand';
-import { TauriDuaRepository } from '@/core/tauri/tauriDuaRepository';
-import { SqliteDuaRepository } from '@/features/duas/repositories/SqliteDuaRepository';
-import { DuaRepository } from '@/features/duas/repositories/DuaRepository';
-import {
-  Category,
-  Dua,
-  DuaFilter,
-  Tag,
-} from '@/features/duas/types/dua';
+import { create } from "zustand";
+import { TauriDuaRepository } from "@/core/tauri/tauriDuaRepository";
+import { SqliteDuaRepository } from "@/features/duas/repositories/SqliteDuaRepository";
+import { DuaRepository } from "@/features/duas/repositories/DuaRepository";
+import { Category, Dua, DuaFilter, Tag } from "@/features/duas/types/dua";
 
 interface DuaStoreState {
   duas: Dua[];
@@ -38,7 +33,7 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
   duas: [],
   categories: [],
   tags: [],
-  filter: { sortOrder: 'recentlyUpdated', limit: 25, offset: 0 },
+  filter: { sortOrder: "recentlyUpdated", limit: 25, offset: 0 },
   isLoading: false,
   error: null,
   repository: null,
@@ -47,11 +42,11 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const isTauri =
-        typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+        typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
       const repo: DuaRepository = isTauri
         ? new TauriDuaRepository()
         : new SqliteDuaRepository(
-            await (await import('@/core/database/sqliteClient')).getDatabase(),
+            await (await import("@/core/database/sqliteClient")).getDatabase(),
           );
       const [duas, categories, tags] = await Promise.all([
         repo.listDuas(get().filter),
@@ -62,7 +57,8 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
     } catch (err) {
       set({
         isLoading: false,
-        error: err instanceof Error ? err.message : 'Failed to initialize database',
+        error:
+          err instanceof Error ? err.message : "Failed to initialize database",
       });
     }
   },
@@ -81,7 +77,7 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
     } catch (err) {
       set({
         isLoading: false,
-        error: err instanceof Error ? err.message : 'Failed to load Duas',
+        error: err instanceof Error ? err.message : "Failed to load Duas",
       });
     }
   },
@@ -100,7 +96,7 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
 
   createDua: async (dua) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     const created = await repo.createDua(dua);
     await get().refreshDuas();
     return created;
@@ -108,7 +104,7 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
 
   updateDua: async (dua) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     const updated = await repo.updateDua(dua.id, dua);
     await get().refreshDuas();
     return updated;
@@ -116,14 +112,14 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
 
   deleteDua: async (id) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     await repo.deleteDua(id);
     await get().refreshDuas();
   },
 
   duplicateDua: async (id) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     const copy = await repo.duplicateDua(id);
     await get().refreshDuas();
     return copy;
@@ -131,14 +127,14 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
 
   toggleFavorite: async (id) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     await repo.toggleFavorite(id);
     await get().refreshDuas();
   },
 
   createCategory: async (name) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     const category = await repo.createCategory(name);
     await get().refreshDuas();
     return category;
@@ -146,21 +142,21 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
 
   renameCategory: async (id, newName) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     await repo.updateCategory(id, newName);
     await get().refreshDuas();
   },
 
   deleteCategory: async (id) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     await repo.deleteCategory(id);
     await get().refreshDuas();
   },
 
   createTag: async (name) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     const tag = await repo.createTag(name);
     await get().refreshDuas();
     return tag;
@@ -168,7 +164,7 @@ export const useDuaStore = create<DuaStoreState>((set, get) => ({
 
   deleteTag: async (id) => {
     const repo = get().repository;
-    if (!repo) throw new Error('Repository not initialized');
+    if (!repo) throw new Error("Repository not initialized");
     await repo.deleteTag(id);
     await get().refreshDuas();
   },

@@ -1,8 +1,8 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
-import { SvgIcon, SvgIconName } from './SvgIcon';
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
+import { SvgIcon, SvgIconName } from "./SvgIcon";
 
 export interface EmptyStateProps {
   icon: SvgIconName;
@@ -49,19 +49,19 @@ export function EmptyState({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.xxl,
   },
   title: {
     ...TYPOGRAPHY.title,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: SPACING.md,
   },
   description: {
     ...TYPOGRAPHY.body,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: SPACING.sm,
     maxWidth: 300,
   },
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     ...TYPOGRAPHY.callout,
-    color: '#FFFFFF',
-    fontWeight: '600',
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
 });

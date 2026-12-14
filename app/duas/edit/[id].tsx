@@ -1,11 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Dua } from '@/features/duas/types/dua';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { DuaForm } from '@/features/duas/components/DuaForm';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Dua } from "@/features/duas/types/dua";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { DuaForm } from "@/features/duas/components/DuaForm";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 export default function EditDuaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -75,8 +81,8 @@ export default function EditDuaScreen() {
 const styles = StyleSheet.create({
   centered: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: SPACING.md,
   },
   backButton: {

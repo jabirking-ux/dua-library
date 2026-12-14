@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -8,15 +8,15 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Dua, DuaImage } from '@/features/duas/types/dua';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { FullScreenImageModal } from '@/features/duas/components/FullScreenImageModal';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Dua, DuaImage } from "@/features/duas/types/dua";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { FullScreenImageModal } from "@/features/duas/components/FullScreenImageModal";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 export default function DuaReaderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,8 +70,8 @@ export default function DuaReaderScreen() {
       router.replace(`/duas/${copy.id}`);
     } catch (err) {
       Alert.alert(
-        'Duplicate Failed',
-        err instanceof Error ? err.message : 'Could not duplicate Dua.',
+        "Duplicate Failed",
+        err instanceof Error ? err.message : "Could not duplicate Dua.",
       );
     }
   }, [dua, duplicateDua, router]);
@@ -79,21 +79,21 @@ export default function DuaReaderScreen() {
   const handleDelete = useCallback(() => {
     if (!dua) return;
     Alert.alert(
-      'Delete Dua',
+      "Delete Dua",
       `Are you sure you want to delete "${dua.title}"? This action cannot be undone.`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Delete',
-          style: 'destructive',
+          text: "Delete",
+          style: "destructive",
           onPress: async () => {
             try {
               await deleteDua(dua.id);
               router.back();
             } catch (err) {
               Alert.alert(
-                'Delete Failed',
-                err instanceof Error ? err.message : 'Could not delete Dua.',
+                "Delete Failed",
+                err instanceof Error ? err.message : "Could not delete Dua.",
               );
             }
           },
@@ -185,7 +185,11 @@ export default function DuaReaderScreen() {
             accessibilityLabel="Duplicate Dua"
             hitSlop={8}
           >
-            <SvgIcon name="actions/duplicate" size={20} color={colors.textSecondary} />
+            <SvgIcon
+              name="actions/duplicate"
+              size={20}
+              color={colors.textSecondary}
+            />
           </Pressable>
 
           <Pressable
@@ -246,7 +250,10 @@ export default function DuaReaderScreen() {
                   ]}
                 >
                   <Text
-                    style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}
+                    style={[
+                      TYPOGRAPHY.caption,
+                      { color: colors.textSecondary },
+                    ]}
                   >
                     #{tag.name}
                   </Text>
@@ -296,10 +303,7 @@ export default function DuaReaderScreen() {
                 <Pressable
                   key={img.id}
                   onPress={() => openViewer(dua.duaSection.images, idx)}
-                  style={[
-                    styles.galleryItem,
-                    { borderColor: colors.border },
-                  ]}
+                  style={[styles.galleryItem, { borderColor: colors.border }]}
                 >
                   <Image
                     source={{ uri: img.thumbnailUri ?? img.originalUri }}
@@ -336,10 +340,7 @@ export default function DuaReaderScreen() {
                 <Pressable
                   key={img.id}
                   onPress={() => openViewer(dua.meaningSection.images, idx)}
-                  style={[
-                    styles.galleryItem,
-                    { borderColor: colors.border },
-                  ]}
+                  style={[styles.galleryItem, { borderColor: colors.border }]}
                 >
                   <Image
                     source={{ uri: img.thumbnailUri ?? img.originalUri }}
@@ -396,10 +397,7 @@ export default function DuaReaderScreen() {
                 <Pressable
                   key={img.id}
                   onPress={() => openViewer(dua.benefitsSection.images, idx)}
-                  style={[
-                    styles.galleryItem,
-                    { borderColor: colors.border },
-                  ]}
+                  style={[styles.galleryItem, { borderColor: colors.border }]}
                 >
                   <Image
                     source={{ uri: img.thumbnailUri ?? img.originalUri }}
@@ -441,8 +439,14 @@ export default function DuaReaderScreen() {
             ]}
           >
             <View style={styles.sectionHeader}>
-              <SvgIcon name="sections/meaning" size={18} color={colors.accent} />
-              <Text style={[TYPOGRAPHY.headline, { color: colors.textPrimary }]}>
+              <SvgIcon
+                name="sections/meaning"
+                size={18}
+                color={colors.accent}
+              />
+              <Text
+                style={[TYPOGRAPHY.headline, { color: colors.textPrimary }]}
+              >
                 Reference
               </Text>
             </View>
@@ -520,8 +524,8 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: SPACING.md,
   },
   backPill: {
@@ -530,9 +534,9 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: SPACING.md,
     paddingBottom: SPACING.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -540,13 +544,13 @@ const styles = StyleSheet.create({
   headerButton: {
     width: 40,
     height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: RADII.full,
   },
   headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.xs,
   },
   scrollContent: {
@@ -557,8 +561,8 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: SPACING.xs,
     marginTop: SPACING.xs,
   },
@@ -580,8 +584,8 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.sm,
   },
   galleryRow: {
@@ -592,12 +596,12 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     borderRadius: RADII.md,
-    overflow: 'hidden',
+    overflow: "hidden",
     borderWidth: 1,
   },
   galleryImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   refRow: {
     gap: 2,

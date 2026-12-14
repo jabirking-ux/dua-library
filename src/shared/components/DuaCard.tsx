@@ -1,9 +1,9 @@
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Dua } from '@/features/duas/types/dua';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
-import { SvgIcon } from './SvgIcon';
+import React from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Dua } from "@/features/duas/types/dua";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
+import { SvgIcon } from "./SvgIcon";
 
 export interface DuaCardProps {
   dua: Dua;
@@ -24,7 +24,7 @@ export function DuaCard({ dua, onPress, onToggleFavorite }: DuaCardProps) {
     dua.meaningSection.images[0] ??
     dua.benefitsSection.images[0];
   const thumbnailUri = firstImage
-    ? firstImage.thumbnailUri ?? firstImage.originalUri
+    ? (firstImage.thumbnailUri ?? firstImage.originalUri)
     : null;
 
   return (
@@ -75,7 +75,7 @@ export function DuaCard({ dua, onPress, onToggleFavorite }: DuaCardProps) {
               }}
               hitSlop={10}
               accessibilityLabel={
-                dua.isFavorite ? 'Remove from favorites' : 'Add to favorites'
+                dua.isFavorite ? "Remove from favorites" : "Add to favorites"
               }
               style={({ pressed }) => [
                 styles.favoriteButton,
@@ -109,7 +109,7 @@ export function DuaCard({ dua, onPress, onToggleFavorite }: DuaCardProps) {
             ) : null}
 
             <Text style={[styles.imageCount, { color: colors.textSecondary }]}>
-              {totalImages === 1 ? '1 image' : `${totalImages} images`}
+              {totalImages === 1 ? "1 image" : `${totalImages} images`}
             </Text>
           </View>
         </View>
@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm + 4,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.md,
   },
   thumbnail: {
@@ -139,17 +139,17 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   content: {
     flex: 1,
     gap: SPACING.sm,
   },
   headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     gap: SPACING.sm,
   },
   title: {
@@ -160,9 +160,9 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
     gap: SPACING.sm,
   },
   categoryPill: {
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   imageCount: {
     ...TYPOGRAPHY.caption,

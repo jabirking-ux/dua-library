@@ -1,9 +1,9 @@
-import * as FileSystem from 'expo-file-system';
-import * as ImageManipulator from 'expo-image-manipulator';
-import * as Crypto from 'expo-crypto';
-import { DuaImage, DuaSectionType } from '../../features/duas/types/dua';
-import { StorageError, ValidationError } from '../errors/AppError';
-import { APP_CONSTANTS } from '../../shared/constants/appConstants';
+import * as FileSystem from "expo-file-system";
+import * as ImageManipulator from "expo-image-manipulator";
+import * as Crypto from "expo-crypto";
+import { DuaImage, DuaSectionType } from "../../features/duas/types/dua";
+import { StorageError, ValidationError } from "../errors/AppError";
+import { APP_CONSTANTS } from "../../shared/constants/appConstants";
 
 export interface ImportImageParams {
   sourceUri: string;
@@ -28,35 +28,37 @@ export interface ImageStorageService {
   importImage(params: ImportImageParams): Promise<DuaImage>;
   importImages(params: ImportImagesParams): Promise<DuaImage[]>;
   duplicateStoredImage(params: DuplicateStoredImageParams): Promise<DuaImage>;
-  deleteStoredImage(image: Pick<DuaImage, 'originalUri' | 'thumbnailUri'>): Promise<void>;
+  deleteStoredImage(
+    image: Pick<DuaImage, "originalUri" | "thumbnailUri">,
+  ): Promise<void>;
   imageExists(originalUri: string): Promise<boolean>;
   cleanupOrphanedFiles(referencedUris: Set<string>): Promise<number>;
 }
 
 const MIME_TYPE_MAP: Record<string, string> = {
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  heic: 'image/heic',
-  heif: 'image/heif',
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
 };
 
 function getDocumentDirectory(): string {
   const docDir = FileSystem.documentDirectory;
   if (!docDir) {
-    throw new StorageError('FileSystem.documentDirectory is unavailable');
+    throw new StorageError("FileSystem.documentDirectory is unavailable");
   }
-  return docDir.endsWith('/') ? docDir : `${docDir}/`;
+  return docDir.endsWith("/") ? docDir : `${docDir}/`;
 }
 
 function extractExtension(uri: string): string {
-  const withoutQuery = uri.split('?')[0] ?? '';
-  const cleanUri = withoutQuery.split('#')[0] ?? '';
-  const lastSegment = cleanUri.split('/').pop() ?? '';
-  const dotIndex = lastSegment.lastIndexOf('.');
+  const withoutQuery = uri.split("?")[0] ?? "";
+  const cleanUri = withoutQuery.split("#")[0] ?? "";
+  const lastSegment = cleanUri.split("/").pop() ?? "";
+  const dotIndex = lastSegment.lastIndexOf(".");
   if (dotIndex <= 0 || dotIndex === lastSegment.length - 1) {
-    return '';
+    return "";
   }
   return lastSegment.slice(dotIndex + 1).toLowerCase();
 }
@@ -65,13 +67,13 @@ function validateExtension(ext: string): void {
   const supported = APP_CONSTANTS.supportedImageExtensions as readonly string[];
   if (!ext || !supported.includes(ext)) {
     throw new ValidationError(
-      `Unsupported image extension "${ext || 'none'}". Supported: ${supported.join(', ')}`,
+      `Unsupported image extension "${ext || "none"}". Supported: ${supported.join(", ")}`,
     );
   }
 }
 
 function getMimeType(ext: string): string {
-  return MIME_TYPE_MAP[ext] ?? 'application/octet-stream';
+  return MIME_TYPE_MAP[ext] ?? "application/octet-stream";
 }
 
 async function ensureDirectoryExists(dirUri: string): Promise<void> {
@@ -86,16 +88,26 @@ async function computeSha256(fileUri: string): Promise<string> {
     const base64Content = await FileSystem.readAsStringAsync(fileUri, {
       encoding: FileSystem.EncodingType.Base64,
     });
-    return await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, base64Content);
+    return await Crypto.digestStringAsync(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      base64Content,
+    );
   } catch (error) {
-    throw new StorageError(`Failed to compute SHA-256 checksum for ${fileUri}`, error);
+    throw new StorageError(
+      `Failed to compute SHA-256 checksum for ${fileUri}`,
+      error,
+    );
   }
 }
 
 async function generateThumbnail(
   sourceUri: string,
   targetThumbnailUri: string,
-): Promise<{ thumbnailUri: string | null; width: number | null; height: number | null }> {
+): Promise<{
+  thumbnailUri: string | null;
+  width: number | null;
+  height: number | null;
+}> {
   try {
     const result = await ImageManipulator.manipulateAsync(
       sourceUri,
@@ -126,11 +138,19 @@ async function generateThumbnail(
   }
 }
 
-function buildOriginalDir(docDir: string, duaId: string, section: DuaSectionType): string {
+function buildOriginalDir(
+  docDir: string,
+  duaId: string,
+  section: DuaSectionType,
+): string {
   return `${docDir}${APP_CONSTANTS.imagesRootDirName}/${APP_CONSTANTS.originalsDirName}/${duaId}/${section}/`;
 }
 
-function buildThumbnailDir(docDir: string, duaId: string, section: DuaSectionType): string {
+function buildThumbnailDir(
+  docDir: string,
+  duaId: string,
+  section: DuaSectionType,
+): string {
   return `${docDir}${APP_CONSTANTS.imagesRootDirName}/${APP_CONSTANTS.thumbnailsDirName}/${duaId}/${section}/`;
 }
 
@@ -144,7 +164,9 @@ async function collectFilesRecursively(dirUri: string): Promise<string[]> {
   const files: string[] = [];
 
   for (const entry of entries) {
-    const fullPath = dirUri.endsWith('/') ? `${dirUri}${entry}` : `${dirUri}/${entry}`;
+    const fullPath = dirUri.endsWith("/")
+      ? `${dirUri}${entry}`
+      : `${dirUri}/${entry}`;
     const entryInfo = await FileSystem.getInfoAsync(fullPath);
     if (!entryInfo.exists) {
       continue;
@@ -193,12 +215,17 @@ export class ExpoImageStorageService implements ImageStorageService {
         to: originalUri,
       });
     } catch (error) {
-      throw new StorageError(`Failed to copy image from ${sourceUri} to ${originalUri}`, error);
+      throw new StorageError(
+        `Failed to copy image from ${sourceUri} to ${originalUri}`,
+        error,
+      );
     }
 
     const copiedInfo = await FileSystem.getInfoAsync(originalUri);
     const fileSizeBytes =
-      copiedInfo.exists && 'size' in copiedInfo && typeof copiedInfo.size === 'number'
+      copiedInfo.exists &&
+      "size" in copiedInfo &&
+      typeof copiedInfo.size === "number"
         ? copiedInfo.size
         : 0;
 
@@ -253,7 +280,9 @@ export class ExpoImageStorageService implements ImageStorageService {
   }: DuplicateStoredImageParams): Promise<DuaImage> {
     const sourceExists = await this.imageExists(source.originalUri);
     if (!sourceExists) {
-      throw new StorageError(`Cannot duplicate missing image: ${source.originalUri}`);
+      throw new StorageError(
+        `Cannot duplicate missing image: ${source.originalUri}`,
+      );
     }
 
     const ext = extractExtension(source.originalUri);
@@ -298,7 +327,7 @@ export class ExpoImageStorageService implements ImageStorageService {
   }
 
   async deleteStoredImage(
-    image: Pick<DuaImage, 'originalUri' | 'thumbnailUri'>,
+    image: Pick<DuaImage, "originalUri" | "thumbnailUri">,
   ): Promise<void> {
     const urisToDelete = [image.originalUri, image.thumbnailUri].filter(
       (uri): uri is string => Boolean(uri),
@@ -347,4 +376,5 @@ export class ExpoImageStorageService implements ImageStorageService {
   }
 }
 
-export const imageStorageService: ImageStorageService = new ExpoImageStorageService();
+export const imageStorageService: ImageStorageService =
+  new ExpoImageStorageService();

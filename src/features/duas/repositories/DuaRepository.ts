@@ -8,7 +8,7 @@ import type {
   DuaReference,
   DuaSectionType,
   Tag,
-} from '../types/dua';
+} from "../types/dua";
 
 export interface CreateDuaInput {
   id?: string;
@@ -35,7 +35,7 @@ export interface UpdateDuaInput {
   reference?: DuaReference | null;
 }
 
-export type NewDuaImageInput = Omit<DuaImage, 'duaId' | 'section'>;
+export type NewDuaImageInput = Omit<DuaImage, "duaId" | "section">;
 
 export interface DuaRepository {
   // Duas CRUD

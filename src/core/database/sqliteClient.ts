@@ -1,6 +1,6 @@
-import * as SQLite from 'expo-sqlite';
-import { APP_CONSTANTS } from '@/shared/constants/appConstants';
-import { runMigrations } from './migrations';
+import * as SQLite from "expo-sqlite";
+import { APP_CONSTANTS } from "@/shared/constants/appConstants";
+import { runMigrations } from "./migrations";
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 

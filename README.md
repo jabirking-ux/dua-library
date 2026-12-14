@@ -6,11 +6,11 @@ A premium, local-first Islamic Dua library built with **React Native, Expo, and 
 
 Dua Library is a personal, offline-first mobile application for organizing, reading, searching, and backing up your personal collection of Duas. Every Dua is structured into **three strict, non-negotiable sections**:
 
-| Section | Multiple Images | Typed Text |
-|---|---|---|
-| **1. The Dua** | Yes | **NEVER** (Images only) |
-| **2. The Meaning** | Yes | Yes |
-| **3. The Benefits** | Yes | Yes |
+| Section             | Multiple Images | Typed Text              |
+| ------------------- | --------------- | ----------------------- |
+| **1. The Dua**      | Yes             | **NEVER** (Images only) |
+| **2. The Meaning**  | Yes             | Yes                     |
+| **3. The Benefits** | Yes             | Yes                     |
 
 ## Technology Stack
 

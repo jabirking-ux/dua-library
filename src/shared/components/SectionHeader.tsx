@@ -1,8 +1,8 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
-import { SvgIcon, SvgIconName } from './SvgIcon';
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
+import { SvgIcon, SvgIconName } from "./SvgIcon";
 
 interface SectionHeaderProps {
   title: string;
@@ -24,10 +24,7 @@ export function SectionHeader({
       <View style={styles.left}>
         {icon ? (
           <View
-            style={[
-              styles.iconWrap,
-              { backgroundColor: colors.accentSoft },
-            ]}
+            style={[styles.iconWrap, { backgroundColor: colors.accentSoft }]}
           >
             <SvgIcon name={icon} size={18} color={colors.accent} />
           </View>
@@ -53,22 +50,22 @@ export function SectionHeader({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: SPACING.sm,
   },
   left: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.sm,
   },
   iconWrap: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   title: {
     ...TYPOGRAPHY.headline,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   Alert,
   Pressable,
@@ -7,13 +7,13 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 export default function CategoriesScreen() {
   const router = useRouter();
@@ -28,23 +28,23 @@ export default function CategoriesScreen() {
     deleteTag,
   } = useDuaStore();
 
-  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(
     null,
   );
-  const [editingCategoryName, setEditingCategoryName] = useState('');
-  const [newTagName, setNewTagName] = useState('');
+  const [editingCategoryName, setEditingCategoryName] = useState("");
+  const [newTagName, setNewTagName] = useState("");
 
   const handleCreateCategory = async () => {
     const trimmed = newCategoryName.trim();
     if (!trimmed) return;
     try {
       await createCategory(trimmed);
-      setNewCategoryName('');
+      setNewCategoryName("");
     } catch (err) {
       Alert.alert(
-        'Error',
-        err instanceof Error ? err.message : 'Could not create category.',
+        "Error",
+        err instanceof Error ? err.message : "Could not create category.",
       );
     }
   };
@@ -55,24 +55,24 @@ export default function CategoriesScreen() {
     try {
       await renameCategory(id, trimmed);
       setEditingCategoryId(null);
-      setEditingCategoryName('');
+      setEditingCategoryName("");
     } catch (err) {
       Alert.alert(
-        'Error',
-        err instanceof Error ? err.message : 'Could not rename category.',
+        "Error",
+        err instanceof Error ? err.message : "Could not rename category.",
       );
     }
   };
 
   const handleDeleteCategory = (id: string, name: string) => {
     Alert.alert(
-      'Delete Category',
+      "Delete Category",
       `Delete "${name}"? Duas in this category will remain in your library.`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Delete',
-          style: 'destructive',
+          text: "Delete",
+          style: "destructive",
           onPress: () => void deleteCategory(id),
         },
       ],
@@ -84,21 +84,21 @@ export default function CategoriesScreen() {
     if (!trimmed) return;
     try {
       await createTag(trimmed);
-      setNewTagName('');
+      setNewTagName("");
     } catch (err) {
       Alert.alert(
-        'Error',
-        err instanceof Error ? err.message : 'Could not create tag.',
+        "Error",
+        err instanceof Error ? err.message : "Could not create tag.",
       );
     }
   };
 
   const handleDeleteTag = (id: string, name: string) => {
-    Alert.alert('Delete Tag', `Delete tag "${name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert("Delete Tag", `Delete tag "${name}"?`, [
+      { text: "Cancel", style: "cancel" },
       {
-        text: 'Delete',
-        style: 'destructive',
+        text: "Delete",
+        style: "destructive",
         onPress: () => void deleteTag(id),
       },
     ]);
@@ -107,7 +107,7 @@ export default function CategoriesScreen() {
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top']}
+      edges={["top"]}
     >
       <View style={styles.header}>
         <Pressable
@@ -159,9 +159,7 @@ export default function CategoriesScreen() {
             ]}
           >
             {categories.length === 0 ? (
-              <Text
-                style={[styles.emptyText, { color: colors.textSecondary }]}
-              >
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 No categories yet.
               </Text>
             ) : (
@@ -235,9 +233,7 @@ export default function CategoriesScreen() {
                           </Pressable>
                         )}
                         <Pressable
-                          onPress={() =>
-                            handleDeleteCategory(cat.id, cat.name)
-                          }
+                          onPress={() => handleDeleteCategory(cat.id, cat.name)}
                           hitSlop={8}
                         >
                           <SvgIcon
@@ -291,9 +287,7 @@ export default function CategoriesScreen() {
             ]}
           >
             {tags.length === 0 ? (
-              <Text
-                style={[styles.emptyText, { color: colors.textSecondary }]}
-              >
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 No tags yet.
               </Text>
             ) : (
@@ -339,8 +333,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.sm,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
@@ -360,12 +354,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: SPACING.sm,
     marginLeft: SPACING.xs,
   },
   addRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: SPACING.sm,
     marginBottom: SPACING.sm,
   },
@@ -381,23 +375,23 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   card: {
     borderRadius: RADII.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   emptyText: {
     ...TYPOGRAPHY.body,
     padding: SPACING.md,
-    textAlign: 'center',
+    textAlign: "center",
   },
   itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: SPACING.md,
     paddingVertical: 14,
     gap: SPACING.sm,
@@ -413,13 +407,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   itemActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.md,
   },
   saveText: {
     ...TYPOGRAPHY.callout,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   divider: {
     height: StyleSheet.hairlineWidth,

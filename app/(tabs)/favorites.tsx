@@ -1,19 +1,19 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { Dua } from '@/features/duas/types/dua';
-import { DuaCard } from '@/shared/components/DuaCard';
-import { EmptyState } from '@/shared/components/EmptyState';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { Dua } from "@/features/duas/types/dua";
+import { DuaCard } from "@/shared/components/DuaCard";
+import { EmptyState } from "@/shared/components/EmptyState";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 export default function FavoritesScreen() {
   const router = useRouter();
@@ -30,7 +30,7 @@ export default function FavoritesScreen() {
     try {
       const items = await repository.listDuas({
         favoritesOnly: true,
-        sortOrder: 'recentlyUpdated',
+        sortOrder: "recentlyUpdated",
         limit: 100,
         offset: 0,
       });
@@ -57,7 +57,7 @@ export default function FavoritesScreen() {
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top']}
+      edges={["top"]}
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   listContent: {
     paddingHorizontal: SPACING.md,

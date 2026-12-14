@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -7,21 +7,21 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { Dua, DuaSortOrder } from '@/features/duas/types/dua';
-import { DuaCard } from '@/shared/components/DuaCard';
-import { EmptyState } from '@/shared/components/EmptyState';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { Dua, DuaSortOrder } from "@/features/duas/types/dua";
+import { DuaCard } from "@/shared/components/DuaCard";
+import { EmptyState } from "@/shared/components/EmptyState";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 const SORT_OPTIONS: { value: DuaSortOrder; label: string }[] = [
-  { value: 'recentlyUpdated', label: 'Updated' },
-  { value: 'recentlyAdded', label: 'Added' },
-  { value: 'alphabetical', label: 'A–Z' },
+  { value: "recentlyUpdated", label: "Updated" },
+  { value: "recentlyAdded", label: "Added" },
+  { value: "alphabetical", label: "A–Z" },
 ];
 
 export default function LibraryScreen() {
@@ -65,14 +65,14 @@ export default function LibraryScreen() {
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top']}
+      edges={["top"]}
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
           Dua Library
         </Text>
         <Pressable
-          onPress={() => router.push('/categories')}
+          onPress={() => router.push("/categories")}
           style={({ pressed }) => [
             styles.categoriesButton,
             {
@@ -111,7 +111,7 @@ export default function LibraryScreen() {
               style={[
                 styles.chipText,
                 {
-                  color: !filter.categoryId ? '#FFFFFF' : colors.textSecondary,
+                  color: !filter.categoryId ? "#FFFFFF" : colors.textSecondary,
                 },
               ]}
             >
@@ -136,7 +136,7 @@ export default function LibraryScreen() {
                 <Text
                   style={[
                     styles.chipText,
-                    { color: active ? '#FFFFFF' : colors.textSecondary },
+                    { color: active ? "#FFFFFF" : colors.textSecondary },
                   ]}
                 >
                   {cat.name}
@@ -149,7 +149,7 @@ export default function LibraryScreen() {
         <View style={styles.sortRow}>
           {SORT_OPTIONS.map((option) => {
             const active =
-              (filter.sortOrder ?? 'recentlyUpdated') === option.value;
+              (filter.sortOrder ?? "recentlyUpdated") === option.value;
             return (
               <Pressable
                 key={option.value}
@@ -157,9 +157,7 @@ export default function LibraryScreen() {
                 style={[
                   styles.sortPill,
                   {
-                    backgroundColor: active
-                      ? colors.accentSoft
-                      : 'transparent',
+                    backgroundColor: active ? colors.accentSoft : "transparent",
                   },
                 ]}
               >
@@ -168,7 +166,7 @@ export default function LibraryScreen() {
                     styles.sortText,
                     {
                       color: active ? colors.accent : colors.textSecondary,
-                      fontWeight: active ? '600' : '500',
+                      fontWeight: active ? "600" : "500",
                     },
                   ]}
                 >
@@ -201,14 +199,14 @@ export default function LibraryScreen() {
               title="Your Library is Empty"
               description="Add your first Dua with images, meaning, and benefits to build your personal collection."
               actionLabel="Add Dua"
-              onAction={() => router.push('/duas/new')}
+              onAction={() => router.push("/duas/new")}
             />
           }
         />
       )}
 
       <Pressable
-        onPress={() => router.push('/duas/new')}
+        onPress={() => router.push("/duas/new")}
         accessibilityLabel="Add new Dua"
         style={({ pressed }) => [
           styles.fab,
@@ -229,9 +227,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: SPACING.md,
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.sm,
@@ -240,8 +238,8 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.largeTitle,
   },
   categoriesButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -250,7 +248,7 @@ const styles = StyleSheet.create({
   },
   categoriesButtonText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   controls: {
     gap: SPACING.sm,
@@ -271,8 +269,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   sortRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: SPACING.md,
     gap: SPACING.xs,
   },
@@ -286,8 +284,8 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   listContent: {
     paddingHorizontal: SPACING.md,
@@ -298,15 +296,15 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     right: SPACING.lg,
     bottom: SPACING.lg,
     width: 56,
     height: 56,
     borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,

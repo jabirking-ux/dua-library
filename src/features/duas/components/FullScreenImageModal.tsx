@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
@@ -11,11 +11,11 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DuaImage } from '@/features/duas/types/dua';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DuaImage } from "@/features/duas/types/dua";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 interface FullScreenImageModalProps {
   visible: boolean;
@@ -24,7 +24,7 @@ interface FullScreenImageModalProps {
   onClose: () => void;
 }
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export function FullScreenImageModal({
   visible,
@@ -88,7 +88,9 @@ export function FullScreenImageModal({
         >
           <View style={styles.counterPill}>
             <Text style={styles.counterText}>
-              {images.length > 0 ? `${currentIndex + 1} / ${images.length}` : '0 / 0'}
+              {images.length > 0
+                ? `${currentIndex + 1} / ${images.length}`
+                : "0 / 0"}
             </Text>
           </View>
           <Pressable
@@ -127,43 +129,43 @@ export function FullScreenImageModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: "#000000",
   },
   topBar: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     zIndex: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: SPACING.md,
     paddingBottom: SPACING.sm,
   },
   counterPill: {
-    backgroundColor: 'rgba(20, 26, 24, 0.72)',
+    backgroundColor: "rgba(20, 26, 24, 0.72)",
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs + 2,
     borderRadius: RADII.full,
   },
   counterText: {
     ...TYPOGRAPHY.callout,
-    color: '#FFFFFF',
+    color: "#FFFFFF",
   },
   closeButton: {
     width: 40,
     height: 40,
     borderRadius: RADII.full,
-    backgroundColor: 'rgba(20, 26, 24, 0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "rgba(20, 26, 24, 0.72)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   slide: {
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   zoomScroll: {
     width: SCREEN_WIDTH,
@@ -172,8 +174,8 @@ const styles = StyleSheet.create({
   zoomContent: {
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   fullImage: {
     width: SCREEN_WIDTH,

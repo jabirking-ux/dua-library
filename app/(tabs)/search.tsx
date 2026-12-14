@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -7,16 +7,16 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { useDuaStore } from '@/features/duas/store/useDuaStore';
-import { Dua } from '@/features/duas/types/dua';
-import { DuaCard } from '@/shared/components/DuaCard';
-import { EmptyState } from '@/shared/components/EmptyState';
-import { SvgIcon } from '@/shared/components/SvgIcon';
-import { useTheme } from '@/shared/theme/ThemeProvider';
-import { RADII, SPACING, TYPOGRAPHY } from '@/shared/theme/tokens';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { useDuaStore } from "@/features/duas/store/useDuaStore";
+import { Dua } from "@/features/duas/types/dua";
+import { DuaCard } from "@/shared/components/DuaCard";
+import { EmptyState } from "@/shared/components/EmptyState";
+import { SvgIcon } from "@/shared/components/SvgIcon";
+import { useTheme } from "@/shared/theme/ThemeProvider";
+import { RADII, SPACING, TYPOGRAPHY } from "@/shared/theme/tokens";
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -24,7 +24,7 @@ export default function SearchScreen() {
   const repository = useDuaStore((state) => state.repository);
   const toggleFavorite = useDuaStore((state) => state.toggleFavorite);
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [results, setResults] = useState<Dua[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
@@ -40,7 +40,7 @@ export default function SearchScreen() {
       try {
         const found = await repository.listDuas({
           searchQuery: trimmed,
-          sortOrder: 'recentlyUpdated',
+          sortOrder: "recentlyUpdated",
           limit: 50,
           offset: 0,
         });
@@ -70,10 +70,12 @@ export default function SearchScreen() {
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top']}
+      edges={["top"]}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Search</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
+          Search
+        </Text>
       </View>
 
       <View style={styles.searchBoxWrapper}>
@@ -102,7 +104,7 @@ export default function SearchScreen() {
             returnKeyType="search"
           />
           {query.length > 0 ? (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
+            <Pressable onPress={() => setQuery("")} hitSlop={8}>
               <Text style={[styles.clearText, { color: colors.accent }]}>
                 Clear
               </Text>
@@ -168,8 +170,8 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.sm,
   },
   searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.sm,
     paddingHorizontal: SPACING.md,
     height: 44,
@@ -183,11 +185,11 @@ const styles = StyleSheet.create({
   },
   clearText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   loadingContainer: {
     paddingTop: SPACING.xl,
-    alignItems: 'center',
+    alignItems: "center",
   },
   listContent: {
     paddingHorizontal: SPACING.md,

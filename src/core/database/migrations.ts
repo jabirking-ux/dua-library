@@ -1,6 +1,6 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
-import { DatabaseError } from '../../core/errors/AppError';
-import { APP_CONSTANTS } from '../../shared/constants/appConstants';
+import type { SQLiteDatabase } from "expo-sqlite";
+import { DatabaseError } from "../../core/errors/AppError";
+import { APP_CONSTANTS } from "../../shared/constants/appConstants";
 
 export const CURRENT_SCHEMA_VERSION = APP_CONSTANTS.databaseSchemaVersion;
 
@@ -67,8 +67,10 @@ const MIGRATION_V1_SQL = `
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {
   try {
-    await db.execAsync('PRAGMA foreign_keys = ON;');
-    const versionRow = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+    await db.execAsync("PRAGMA foreign_keys = ON;");
+    const versionRow = await db.getFirstAsync<{ user_version: number }>(
+      "PRAGMA user_version;",
+    );
     const currentVersion = versionRow?.user_version ?? 0;
 
     if (currentVersion < 1) {
@@ -78,6 +80,6 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
       });
     }
   } catch (error) {
-    throw new DatabaseError('Failed to run database migrations', error);
+    throw new DatabaseError("Failed to run database migrations", error);
   }
 }

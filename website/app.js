@@ -2,7 +2,9 @@
   const root = document.documentElement;
   const themeToggle = document.getElementById("theme-toggle");
   const savedTheme = localStorage.getItem("dua-library-theme");
-  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const prefersDark =
+    window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
 
   const applyTheme = (theme) => {
     root.setAttribute("data-theme", theme);
@@ -13,7 +15,8 @@
 
   if (themeToggle) {
     themeToggle.addEventListener("click", () => {
-      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      const next =
+        root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next);
     });
   }

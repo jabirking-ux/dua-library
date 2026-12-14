@@ -1,4 +1,4 @@
-export type DuaSectionType = 'dua' | 'meaning' | 'benefits';
+export type DuaSectionType = "dua" | "meaning" | "benefits";
 
 export interface DuaImage {
   id: string;
@@ -67,7 +67,7 @@ export interface Dua {
   updatedAt: string;
 }
 
-export type DuaSortOrder = 'recentlyAdded' | 'recentlyUpdated' | 'alphabetical';
+export type DuaSortOrder = "recentlyAdded" | "recentlyUpdated" | "alphabetical";
 
 export interface DuaFilter {
   searchQuery?: string;

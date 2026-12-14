@@ -1,5 +1,8 @@
-import { invoke } from '@tauri-apps/api/core';
-import { DuaRepository, NewDuaImageInput } from '@/features/duas/repositories/DuaRepository';
+import { invoke } from "@tauri-apps/api/core";
+import {
+  DuaRepository,
+  NewDuaImageInput,
+} from "@/features/duas/repositories/DuaRepository";
 import {
   Category,
   Dua,
@@ -7,7 +10,7 @@ import {
   DuaImage,
   DuaSectionType,
   Tag,
-} from '@/features/duas/types/dua';
+} from "@/features/duas/types/dua";
 
 /**
  * Tauri-backed DuaRepository that delegates all SQLite operations
@@ -15,7 +18,7 @@ import {
  */
 export class TauriDuaRepository implements DuaRepository {
   async listDuas(filter: DuaFilter): Promise<Dua[]> {
-    return invoke<Dua[]>('list_duas_cmd', { filter });
+    return invoke<Dua[]>("list_duas_cmd", { filter });
   }
 
   async countDuas(filter: DuaFilter): Promise<number> {
@@ -24,27 +27,27 @@ export class TauriDuaRepository implements DuaRepository {
   }
 
   async getDuaById(id: string): Promise<Dua | null> {
-    return invoke<Dua | null>('get_dua_by_id_cmd', { id });
+    return invoke<Dua | null>("get_dua_by_id_cmd", { id });
   }
 
   async createDua(dua: Dua): Promise<Dua> {
-    return invoke<Dua>('save_dua_cmd', { dua });
+    return invoke<Dua>("save_dua_cmd", { dua });
   }
 
   async updateDua(id: string, dua: Dua): Promise<Dua> {
-    return invoke<Dua>('save_dua_cmd', { dua: { ...dua, id } });
+    return invoke<Dua>("save_dua_cmd", { dua: { ...dua, id } });
   }
 
   async deleteDua(id: string): Promise<void> {
-    await invoke<void>('delete_dua_cmd', { id });
+    await invoke<void>("delete_dua_cmd", { id });
   }
 
   async duplicateDua(sourceId: string): Promise<Dua> {
-    return invoke<Dua>('duplicate_dua_cmd', { id: sourceId });
+    return invoke<Dua>("duplicate_dua_cmd", { id: sourceId });
   }
 
   async toggleFavorite(id: string): Promise<Dua> {
-    return invoke<Dua>('toggle_favorite_cmd', { id });
+    return invoke<Dua>("toggle_favorite_cmd", { id });
   }
 
   async addImagesToSection(
@@ -62,9 +65,9 @@ export class TauriDuaRepository implements DuaRepository {
       section,
       createdAt: now,
     }));
-    if (section === 'dua') {
+    if (section === "dua") {
       dua.duaSection.images.push(...created);
-    } else if (section === 'meaning') {
+    } else if (section === "meaning") {
       dua.meaningSection.images.push(...created);
     } else {
       dua.benefitsSection.images.push(...created);
@@ -89,9 +92,9 @@ export class TauriDuaRepository implements DuaRepository {
         })
         .filter((x): x is DuaImage => x !== null);
     };
-    if (section === 'dua') {
+    if (section === "dua") {
       dua.duaSection.images = reorder(dua.duaSection.images);
-    } else if (section === 'meaning') {
+    } else if (section === "meaning") {
       dua.meaningSection.images = reorder(dua.meaningSection.images);
     } else {
       dua.benefitsSection.images = reorder(dua.benefitsSection.images);
@@ -106,9 +109,15 @@ export class TauriDuaRepository implements DuaRepository {
         dua.duaSection.images.length +
         dua.meaningSection.images.length +
         dua.benefitsSection.images.length;
-      dua.duaSection.images = dua.duaSection.images.filter((i) => i.id !== imageId);
-      dua.meaningSection.images = dua.meaningSection.images.filter((i) => i.id !== imageId);
-      dua.benefitsSection.images = dua.benefitsSection.images.filter((i) => i.id !== imageId);
+      dua.duaSection.images = dua.duaSection.images.filter(
+        (i) => i.id !== imageId,
+      );
+      dua.meaningSection.images = dua.meaningSection.images.filter(
+        (i) => i.id !== imageId,
+      );
+      dua.benefitsSection.images = dua.benefitsSection.images.filter(
+        (i) => i.id !== imageId,
+      );
       const after =
         dua.duaSection.images.length +
         dua.meaningSection.images.length +
@@ -136,15 +145,15 @@ export class TauriDuaRepository implements DuaRepository {
   }
 
   async listCategories(): Promise<Category[]> {
-    return invoke<Category[]>('list_categories_cmd');
+    return invoke<Category[]>("list_categories_cmd");
   }
 
   async createCategory(name: string): Promise<Category> {
-    return invoke<Category>('create_category_cmd', { name });
+    return invoke<Category>("create_category_cmd", { name });
   }
 
   async updateCategory(id: string, newName: string): Promise<Category> {
-    await invoke<void>('update_category_cmd', { id, newName });
+    await invoke<void>("update_category_cmd", { id, newName });
     const all = await this.listCategories();
     const found = all.find((c) => c.id === id);
     if (!found) throw new Error(`Category not found: ${id}`);
@@ -152,18 +161,18 @@ export class TauriDuaRepository implements DuaRepository {
   }
 
   async deleteCategory(id: string): Promise<void> {
-    await invoke<void>('delete_category_cmd', { id });
+    await invoke<void>("delete_category_cmd", { id });
   }
 
   async listTags(): Promise<Tag[]> {
-    return invoke<Tag[]>('list_tags_cmd');
+    return invoke<Tag[]>("list_tags_cmd");
   }
 
   async createTag(name: string): Promise<Tag> {
-    return invoke<Tag>('create_tag_cmd', { name });
+    return invoke<Tag>("create_tag_cmd", { name });
   }
 
   async deleteTag(id: string): Promise<void> {
-    await invoke<void>('delete_tag_cmd', { id });
+    await invoke<void>("delete_tag_cmd", { id });
   }
 }
