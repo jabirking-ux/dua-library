@@ -47,3 +47,33 @@ pub fn check_for_updates(include_prerelease: bool) -> Result<UpdateCheckResult, 
 pub fn open_release_page(url: &str) {
     let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
 }
+
+pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
+    let api_url = if include_prerelease {
+        "https://api.github.com/repos/jabirking-ux/dua-library/releases?per_page=10"
+    } else {
+        "https://api.github.com/repos/jabirking-ux/dua-library/releases/latest"
+    };
+    let ps_cmd = format!(
+        "$rel = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='DuaLibrary'}} | Select-Object -First 1; \
+         $asset = $rel.assets | Where-Object {{ $_.name -like '*setup*.exe' -or $_.name -eq 'dua-library.exe' }} | Select-Object -First 1; \
+         if (-not $asset) {{ throw 'No Windows executable asset found in release.' }}; \
+         $dest = Join-Path $env:TEMP $asset.name; \
+         Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $dest; \
+         Start-Process -FilePath $dest -WindowStyle Hidden"
+    );
+    let output = Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+        .output()
+        .map_err(|e| format!("Silent update failed: {e}"))?;
+
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if err.is_empty() {
+            "Silent update failed.".to_string()
+        } else {
+            err
+        });
+    }
+    Ok("Update downloaded and installing silently in the background.".to_string())
+}
