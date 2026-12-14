@@ -10,6 +10,7 @@ use crate::models::{DuaImage, DuaSectionType};
 
 const SUPPORTED_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp", "heic", "heif"];
 
+#[allow(dead_code)]
 pub fn import_image_bytes(
     app_data_dir: &Path,
     bytes: &[u8],

@@ -2,6 +2,7 @@
 
 mod backup;
 mod db;
+mod glassloom;
 mod models;
 mod storage;
 mod ui;

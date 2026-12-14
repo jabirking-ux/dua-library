@@ -58,6 +58,8 @@ npm test
 
 ## References
 
+- [rust-glass](https://github.com/MasterKPG/rust-glass) (`rust-glass = "0.4.0"`)
+
 - [Glassloom](https://github.com/cloakyard/glassloom) — Liquid Glass surfaces and controls for native Rust apps (`glassloom/`).
 
 ## License
