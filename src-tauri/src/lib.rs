@@ -49,6 +49,20 @@ fn toggle_favorite_cmd(state: State<AppState>, id: String) -> Result<Dua, String
 }
 
 #[tauri::command]
+fn duplicate_dua_cmd(state: State<AppState>, id: String) -> Result<Dua, String> {
+    let mut conn = state.conn.lock().map_err(|e| e.to_string())?;
+    db::duplicate_dua(&mut conn, &id)
+}
+
+#[tauri::command]
+fn cleanup_orphaned_images_cmd(
+    state: State<AppState>,
+    referenced_uris: Vec<String>,
+) -> Result<usize, String> {
+    storage::cleanup_orphaned_images(&state.app_data_dir, &referenced_uris)
+}
+
+#[tauri::command]
 fn list_categories_cmd(state: State<AppState>) -> Result<Vec<Category>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
     db::list_categories(&conn)
@@ -183,6 +197,8 @@ pub fn run() {
             save_dua_cmd,
             delete_dua_cmd,
             toggle_favorite_cmd,
+            duplicate_dua_cmd,
+            cleanup_orphaned_images_cmd,
             list_categories_cmd,
             create_category_cmd,
             update_category_cmd,

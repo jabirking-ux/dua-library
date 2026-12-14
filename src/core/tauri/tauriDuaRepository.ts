@@ -40,21 +40,7 @@ export class TauriDuaRepository implements DuaRepository {
   }
 
   async duplicateDua(sourceId: string): Promise<Dua> {
-    const source = await this.getDuaById(sourceId);
-    if (!source) {
-      throw new Error(`Dua not found: ${sourceId}`);
-    }
-    const now = new Date().toISOString();
-    const newId = `dua_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const copy: Dua = {
-      ...source,
-      id: newId,
-      title: `${source.title} (Copy)`,
-      isFavorite: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-    return this.createDua(copy);
+    return invoke<Dua>('duplicate_dua_cmd', { id: sourceId });
   }
 
   async toggleFavorite(id: string): Promise<Dua> {

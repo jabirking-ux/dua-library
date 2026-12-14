@@ -497,3 +497,31 @@ pub fn toggle_favorite(conn: &Connection, id: &str) -> Result<Dua, String> {
     .map_err(|e| e.to_string())?;
     get_dua_by_id(conn, id)?.ok_or_else(|| "Dua not found".into())
 }
+
+pub fn duplicate_dua(conn: &mut Connection, source_id: &str) -> Result<Dua, String> {
+    let source = get_dua_by_id(conn, source_id)?.ok_or_else(|| "Dua not found".to_string())?;
+    let now = Utc::now().to_rfc3339();
+    let new_id = format!("dua_{}", Uuid::new_v4());
+
+    let mut copy = source;
+    copy.id = new_id.clone();
+    copy.title = format!("{} (Copy)", copy.title);
+    copy.is_favorite = false;
+    copy.created_at = now.clone();
+    copy.updated_at = now;
+
+    for img in &mut copy.dua_section.images {
+        img.id = format!("img_{}", Uuid::new_v4());
+        img.dua_id = new_id.clone();
+    }
+    for img in &mut copy.meaning_section.images {
+        img.id = format!("img_{}", Uuid::new_v4());
+        img.dua_id = new_id.clone();
+    }
+    for img in &mut copy.benefits_section.images {
+        img.id = format!("img_{}", Uuid::new_v4());
+        img.dua_id = new_id.clone();
+    }
+
+    save_dua(conn, &copy)
+}

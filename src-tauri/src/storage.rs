@@ -170,3 +170,37 @@ pub fn delete_image_files(original_uri: &str, thumbnail_uri: Option<&str>) {
         let _ = fs::remove_file(PathBuf::from(thumb));
     }
 }
+
+pub fn cleanup_orphaned_images(
+    app_data_dir: &Path,
+    referenced_uris: &[String],
+) -> Result<usize, String> {
+    let referenced: std::collections::HashSet<&str> =
+        referenced_uris.iter().map(|s| s.as_str()).collect();
+    let mut removed = 0usize;
+    let originals_root = app_data_dir.join("dua_images").join("originals");
+    if originals_root.exists() {
+        for entry in walk_files(&originals_root) {
+            let path_str = entry.to_string_lossy().to_string();
+            if !referenced.contains(path_str.as_str()) && fs::remove_file(&entry).is_ok() {
+                removed += 1;
+            }
+        }
+    }
+    Ok(removed)
+}
+
+fn walk_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                files.extend(walk_files(&path));
+            } else {
+                files.push(path);
+            }
+        }
+    }
+    files
+}
