@@ -36,6 +36,13 @@ jobs:
       - name: Run Jest tests
         run: npm test
 
+      - name: Sync Cargo.toml version with release tag
+        shell: pwsh
+        run: |
+          $ver = if ("${{ github.ref }}".StartsWith("refs/tags/v")) { "${{ github.ref_name }}".TrimStart('v') } else { "1.0.${{ github.run_number }}" }
+          (Get-Content src-tauri/Cargo.toml) -replace '^version = ".*"', "version = `"$ver`"" | Set-Content src-tauri/Cargo.toml
+          (Get-Content installer/Cargo.toml) -replace '^version = ".*"', "version = `"$ver`"" | Set-Content installer/Cargo.toml
+
       - name: Build native Rust app (.exe)
         run: cargo build --release --manifest-path src-tauri/Cargo.toml
 
