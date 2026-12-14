@@ -48,6 +48,7 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
+          animation: Platform.OS === 'web' ? 'none' : 'default',
           contentStyle: { backgroundColor: colors.background },
         }}
       >
