@@ -56,6 +56,10 @@ npm test
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
+## References
+
+- [Glassloom](https://github.com/cloakyard/glassloom) — Liquid Glass surfaces and controls for native Rust apps (`glassloom/`).
+
 ## License
 
 License decision is currently pending. All rights reserved until a license is explicitly chosen.
