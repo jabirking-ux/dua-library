@@ -453,7 +453,8 @@ impl DuaLibraryApp {
         ctx.style_mut(|style| {
             style.animation_time = 0.16;
             style.spacing.item_spacing = Vec2::new(10.0, 10.0);
-            style.spacing.button_padding = Vec2::new(14.0, 8.0);
+            style.spacing.button_padding = Vec2::new(16.0, 9.0);
+            style.spacing.text_edit_width = 320.0;
         });
         pal
     }
