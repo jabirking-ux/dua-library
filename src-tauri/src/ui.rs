@@ -814,7 +814,8 @@ impl eframe::App for DuaLibraryApp {
                         .stroke(Stroke::NONE)
                         .rounding(Rounding::same(12.0));
                         if ui.add(new_btn).clicked() {
-                            self.open_new_editor();
+                            self.editor = DuaEditorState::default();
+                            self.view = ActiveView::Editor;
                         }
                         let refresh_btn = egui::Button::new(
                             RichText::new("Refresh").size(12.5).color(pal.text),
