@@ -88,7 +88,13 @@ fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, S
     fs::create_dir_all(install_dir).map_err(|e| format!("Failed to create folder: {e}"))?;
 
     let exe_path = install_dir.join("dua-library.exe");
-    fs::write(&exe_path, APP_EXE_BYTES).map_err(|e| format!("Failed to write executable: {e}"))?;
+    {
+        use std::io::Write;
+        let file = fs::File::create(&exe_path).map_err(|e| format!("Failed to create executable: {e}"))?;
+        let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
+        writer.write_all(APP_EXE_BYTES).map_err(|e| format!("Failed to write executable: {e}"))?;
+        writer.flush().map_err(|e| format!("Failed to flush executable: {e}"))?;
+    }
 
     let exe_str = exe_path.to_string_lossy().replace('\'', "''");
     let desktop_cmd = if create_desktop {
