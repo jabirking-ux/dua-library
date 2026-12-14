@@ -442,6 +442,12 @@ impl DuaLibraryApp {
         visuals.widgets.hovered.rounding = Rounding::same(10.0);
         visuals.widgets.active.rounding = Rounding::same(10.0);
         visuals.window_rounding = Rounding::same(14.0);
+        visuals.window_shadow = egui::epaint::Shadow {
+            offset: Vec2::new(0.0, 4.0),
+            blur: 14.0,
+            spread: 0.0,
+            color: Color32::from_black_alpha(24),
+        };
         ctx.set_visuals(visuals);
 
         ctx.style_mut(|style| {
