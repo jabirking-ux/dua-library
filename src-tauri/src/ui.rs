@@ -364,9 +364,14 @@ impl DuaLibraryApp {
             .unwrap_or_else(|| Uuid::new_v4().to_string());
         self.editor.editing_id = Some(dua_id.clone());
 
-        if let Some(paths) = rfd::FileDialog::new()
+        #[cfg(not(target_os = "android"))]
+        let picked_paths = rfd::FileDialog::new()
             .add_filter("Images", &["png", "jpg", "jpeg", "webp", "bmp", "gif"])
-            .pick_files()
+            .pick_files();
+        #[cfg(target_os = "android")]
+        let picked_paths: Option<Vec<PathBuf>> = None;
+
+        if let Some(paths) = picked_paths
         {
             let target_vec = match section {
                 DuaSectionType::Dua => &mut self.editor.dua_images,
@@ -1967,11 +1972,15 @@ impl DuaLibraryApp {
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     if ui.button("Export Library ZIP").clicked() {
-                        if let Some(path) = rfd::FileDialog::new()
+                        #[cfg(not(target_os = "android"))]
+                        let export_path = rfd::FileDialog::new()
                             .set_file_name("dua-library-backup.zip")
                             .add_filter("ZIP Archive", &["zip"])
-                            .save_file()
-                        {
+                            .save_file();
+                        #[cfg(target_os = "android")]
+                        let export_path = Some(self.data_dir.join("dua-library-backup.zip"));
+
+                        if let Some(path) = export_path {
                             if let Some(p) = path.to_str() {
                                 match backup::export_library_zip(&self.conn, p) {
                                     Ok(res) => self.set_status(
@@ -1988,10 +1997,14 @@ impl DuaLibraryApp {
                     }
 
                     if ui.button("Inspect & Restore ZIP").clicked() {
-                        if let Some(path) = rfd::FileDialog::new()
+                        #[cfg(not(target_os = "android"))]
+                        let restore_path = rfd::FileDialog::new()
                             .add_filter("ZIP Archive", &["zip"])
-                            .pick_file()
-                        {
+                            .pick_file();
+                        #[cfg(target_os = "android")]
+                        let restore_path = Some(self.data_dir.join("dua-library-backup.zip"));
+
+                        if let Some(path) = restore_path {
                             if let Some(p) = path.to_str() {
                                 match backup::inspect_backup_zip(&self.conn, p) {
                                     Ok(preview) => {
