@@ -6,42 +6,24 @@ on:
       - 'v*.*.*'
 
 jobs:
-  build_release:
-    name: Validate and Build Release Artifacts
+  validate_release:
+    name: Validate Release Tag
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+          node-version: '20'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: flutter pub get
+        run: npm ci --legacy-peer-deps
 
-      - name: Generate Drift database code
-        run: dart run build_runner build --delete-conflicting-outputs
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
 
-      - name: Run static analysis
-        run: flutter analyze
-
-      - name: Run tests
-        run: flutter test
-
-      - name: Build Android App Bundle
-        run: flutter build appbundle --release
-
-      - name: Upload Release Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-release-aab
-          path: build/app/outputs/bundle/release/app-release.aab
+      - name: Run Jest tests
+        run: npm test

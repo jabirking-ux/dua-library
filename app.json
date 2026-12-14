@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Dua Library",
+    "slug": "dua-library",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "dua-library",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.dualibrary.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1F6E5C"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
