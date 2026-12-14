@@ -104,7 +104,7 @@ fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, S
     );
     let _ = Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
-        .output();
+        .spawn();
 
     Ok(exe_path)
 }
