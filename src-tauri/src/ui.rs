@@ -432,7 +432,18 @@ impl DuaLibraryApp {
         visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, pal.accent);
         visuals.selection.bg_fill = pal.accent;
         visuals.selection.stroke = Stroke::new(1.0_f32, pal.accent_text);
+        visuals.widgets.noninteractive.rounding = Rounding::same(10.0);
+        visuals.widgets.inactive.rounding = Rounding::same(10.0);
+        visuals.widgets.hovered.rounding = Rounding::same(10.0);
+        visuals.widgets.active.rounding = Rounding::same(10.0);
+        visuals.window_rounding = Rounding::same(14.0);
         ctx.set_visuals(visuals);
+
+        ctx.style_mut(|style| {
+            style.animation_time = 0.16;
+            style.spacing.item_spacing = Vec2::new(10.0, 10.0);
+            style.spacing.button_padding = Vec2::new(14.0, 8.0);
+        });
         pal
     }
 }
