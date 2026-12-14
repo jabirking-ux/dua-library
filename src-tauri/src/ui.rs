@@ -132,6 +132,7 @@ pub struct DuaLibraryApp {
     conn: Connection,
     data_dir: PathBuf,
     theme: ThemeMode,
+    include_prerelease: bool,
     view: ActiveView,
     last_tab: NavTab,
 
@@ -162,6 +163,7 @@ impl DuaLibraryApp {
             conn,
             data_dir,
             theme: ThemeMode::System,
+            include_prerelease: false,
             view: ActiveView::Tab(NavTab::Library),
             last_tab: NavTab::Library,
             categories: Vec::new(),
