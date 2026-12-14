@@ -11,6 +11,7 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "build:exe": "powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1",
+    "build:fast": "npx expo export --platform web && cargo build --release --manifest-path src-tauri/Cargo.toml && cargo build --release --manifest-path installer/Cargo.toml",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
