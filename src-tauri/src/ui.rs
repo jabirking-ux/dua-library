@@ -1336,9 +1336,9 @@ impl DuaLibraryApp {
                         );
                         updater::open_release_page(&info.release_url);
                     }
-                    Ok(info) => {
+                    Ok(_info) => {
                         self.set_status(
-                            format!("You are on the latest version (v{}).", info.current_version),
+                            "You are in the latest version already!".to_string(),
                             false,
                         );
                     }
