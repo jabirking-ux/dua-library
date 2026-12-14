@@ -106,6 +106,6 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
           prerelease: false
           files: |
-            artifacts/windows-binaries/*
-            artifacts/android-apk/*.apk
+            artifacts/windows-binaries/**/*.exe
+            artifacts/android-apk/**/*.apk
           generate_release_notes: true
