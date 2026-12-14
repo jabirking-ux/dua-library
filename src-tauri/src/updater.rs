@@ -58,7 +58,7 @@ pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
         "$rel = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='DuaLibrary'}} | Select-Object -First 1; \
          $asset = $rel.assets | Where-Object {{ $_.name -like '*setup*.exe' -or $_.name -eq 'dua-library.exe' }} | Select-Object -First 1; \
          if (-not $asset) {{ throw 'No Windows executable asset found in release.' }}; \
-         $dest = Join-Path $env:TEMP $asset.name; \
+         $dest = Join-Path $env:TEMP ('dua-library-update-' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + '.exe'); \
          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $dest; \
          Start-Process -FilePath $dest -ArgumentList '--silent' -WindowStyle Hidden -Wait"
     );
