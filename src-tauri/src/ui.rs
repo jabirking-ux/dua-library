@@ -66,6 +66,7 @@ struct Palette {
     text: Color32,
     text_muted: Color32,
     accent: Color32,
+    accent_soft: Color32,
     accent_text: Color32,
     border: Color32,
     danger: Color32,
@@ -80,6 +81,7 @@ impl Palette {
             text: Color32::from_rgb(0x14, 0x1A, 0x18),
             text_muted: Color32::from_rgb(0x5C, 0x69, 0x64),
             accent: Color32::from_rgb(0x1F, 0x6E, 0x5C),
+            accent_soft: Color32::from_rgb(0xE4, 0xF0, 0xEC),
             accent_text: Color32::WHITE,
             border: Color32::from_rgb(0xDF, 0xE5, 0xE1),
             danger: Color32::from_rgb(0xC6, 0x3A, 0x3A),
@@ -94,6 +96,7 @@ impl Palette {
             text: Color32::from_rgb(0xF2, 0xF5, 0xF3),
             text_muted: Color32::from_rgb(0x98, 0xA6, 0xA0),
             accent: Color32::from_rgb(0x4C, 0xA8, 0x92),
+            accent_soft: Color32::from_rgb(0x18, 0x2C, 0x26),
             accent_text: Color32::from_rgb(0x0B, 0x0F, 0x0E),
             border: Color32::from_rgb(0x27, 0x32, 0x2E),
             danger: Color32::from_rgb(0xE0, 0x66, 0x66),
@@ -470,82 +473,77 @@ impl eframe::App for DuaLibraryApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let pal = self.apply_theme(ctx);
 
-        // Left navigation sidebar
-        egui::SidePanel::left("nav_sidebar")
-            .exact_width(210.0)
+        // Top navigation header
+        egui::TopBottomPanel::top("top_header")
             .frame(
                 egui::Frame::none()
                     .fill(pal.surface)
-                    .inner_margin(Margin::same(14.0))
-                    .stroke(Stroke::new(1.0_f32, pal.border)),
+                    .inner_margin(Margin::symmetric(24.0, 12.0)),
             )
             .show(ctx, |ui| {
-                ui.add_space(6.0);
-                ui.label(
-                    RichText::new("Dua Library")
-                        .size(20.0)
-                        .strong()
-                        .color(pal.accent),
-                );
-                ui.label(
-                    RichText::new("Local-First Sanctuary")
-                        .size(11.5)
-                        .color(pal.text_muted),
-                );
-                ui.add_space(18.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Dua Library")
+                            .size(18.0)
+                            .strong()
+                            .color(pal.accent),
+                    );
+                    ui.add_space(16.0);
 
-                let nav_items = [
-                    (NavTab::Library, "Library"),
-                    (NavTab::Search, "Search"),
-                    (NavTab::Favorites, "Favorites"),
-                    (NavTab::Categories, "Categories & Tags"),
-                    (NavTab::Backup, "Backup & Settings"),
-                ];
+                    let nav_items = [
+                        (NavTab::Library, "Library"),
+                        (NavTab::Search, "Search"),
+                        (NavTab::Favorites, "Favorites"),
+                        (NavTab::Categories, "Categories & Tags"),
+                        (NavTab::Backup, "Backup & Settings"),
+                    ];
 
-                for (tab, label) in nav_items {
-                    let selected = match &self.view {
-                        ActiveView::Tab(t) => *t == tab,
-                        _ => self.last_tab == tab,
-                    };
-                    let btn = egui::Button::new(
-                        RichText::new(label)
-                            .size(14.0)
-                            .color(if selected { pal.accent_text } else { pal.text }),
-                    )
-                    .fill(if selected {
-                        pal.accent
-                    } else {
-                        Color32::TRANSPARENT
-                    })
-                    .rounding(Rounding::same(8.0))
-                    .min_size(Vec2::new(ui.available_width(), 34.0));
+                    for (tab, label) in nav_items {
+                        let selected = match &self.view {
+                            ActiveView::Tab(t) => *t == tab,
+                            _ => self.last_tab == tab,
+                        };
+                        let btn = egui::Button::new(
+                            RichText::new(format!("  {label}  "))
+                                .size(13.5)
+                                .strong()
+                                .color(if selected { pal.accent_text } else { pal.text }),
+                        )
+                        .fill(if selected {
+                            pal.accent
+                        } else {
+                            pal.surface_alt
+                        })
+                        .stroke(Stroke::NONE)
+                        .rounding(Rounding::same(18.0))
+                        .min_size(Vec2::new(0.0, 34.0));
 
-                    if ui.add(btn).clicked() {
-                        self.last_tab = tab;
-                        self.view = ActiveView::Tab(tab);
-                        self.refresh_duas();
+                        if ui.add(btn).clicked() {
+                            self.last_tab = tab;
+                            self.view = ActiveView::Tab(tab);
+                            self.refresh_duas();
+                        }
+                        ui.add_space(6.0);
                     }
-                    ui.add_space(4.0);
-                }
 
-                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Theme:").size(12.0).color(pal.text_muted));
-                        for (mode, lbl) in [
-                            (ThemeMode::System, "Auto"),
-                            (ThemeMode::Light, "Light"),
-                            (ThemeMode::Dark, "Dark"),
-                        ] {
-                            let active = self.theme == mode;
-                            if ui
-                                .selectable_label(active, RichText::new(lbl).size(12.0))
-                                .clicked()
-                            {
-                                self.theme = mode;
-                            }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let add_btn = egui::Button::new(
+                            RichText::new("  + Add Dua  ")
+                                .size(13.5)
+                                .strong()
+                                .color(pal.accent_text),
+                        )
+                        .fill(pal.accent)
+                        .stroke(Stroke::NONE)
+                        .rounding(Rounding::same(18.0))
+                        .min_size(Vec2::new(0.0, 34.0));
+                        if ui.add(add_btn).clicked() {
+                            self.open_editor_new();
                         }
                     });
                 });
+                ui.add_space(8.0);
+                ui.separator();
             });
 
         // Main content area
@@ -716,12 +714,50 @@ impl DuaLibraryApp {
 
     fn render_dua_list(&mut self, ui: &mut egui::Ui, pal: &Palette) {
         if self.duas.is_empty() {
+            let (empty_title, empty_subtitle) = match &self.view {
+                ActiveView::Tab(NavTab::Favorites) => (
+                    "No Favorites Yet",
+                    "Mark any Dua with a star to keep it here for quick daily access.",
+                ),
+                ActiveView::Tab(NavTab::Search) => (
+                    "No Matching Duas",
+                    "Try a different keyword or add a new Dua to your library.",
+                ),
+                _ => (
+                    "No Duas Yet",
+                    "Start building your personal, offline-first Dua sanctuary.",
+                ),
+            };
             ui.centered_and_justified(|ui| {
-                ui.label(
-                    RichText::new("No Duas found. Click '+ Add Dua' to create your first entry.")
-                        .color(pal.text_muted)
-                        .size(14.0),
-                );
+                ui.vertical_centered(|ui| {
+                    ui.add_space(40.0);
+                    ui.label(
+                        RichText::new(empty_title)
+                            .size(20.0)
+                            .strong()
+                            .color(pal.text),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(empty_subtitle)
+                            .size(13.5)
+                            .color(pal.text_muted),
+                    );
+                    ui.add_space(16.0);
+                    let cta = egui::Button::new(
+                        RichText::new("  + Add Dua  ")
+                            .size(14.0)
+                            .strong()
+                            .color(pal.accent_text),
+                    )
+                    .fill(pal.accent)
+                    .stroke(Stroke::NONE)
+                    .rounding(Rounding::same(18.0))
+                    .min_size(Vec2::new(130.0, 36.0));
+                    if ui.add(cta).clicked() {
+                        self.open_editor_new();
+                    }
+                });
             });
             return;
         }
@@ -735,15 +771,15 @@ impl DuaLibraryApp {
                 egui::Frame::none()
                     .fill(pal.surface)
                     .stroke(Stroke::new(1.0_f32, pal.border))
-                    .rounding(Rounding::same(10.0))
-                    .inner_margin(Margin::same(14.0))
+                    .rounding(Rounding::same(14.0))
+                    .inner_margin(Margin::same(16.0))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
                                 if ui
                                     .link(
                                         RichText::new(&dua.title)
-                                            .size(16.5)
+                                            .size(17.0)
                                             .strong()
                                             .color(pal.text),
                                     )
@@ -751,28 +787,42 @@ impl DuaLibraryApp {
                                 {
                                     open_id = Some(dua.id.clone());
                                 }
-                                ui.horizontal(|ui| {
+                                ui.add_space(6.0);
+                                ui.horizontal_wrapped(|ui| {
                                     if let Some(cat) = &dua.category {
-                                        ui.label(
-                                            RichText::new(&cat.name)
-                                                .size(12.0)
-                                                .color(pal.accent),
-                                        );
+                                        egui::Frame::none()
+                                            .fill(pal.accent_soft)
+                                            .rounding(Rounding::same(10.0))
+                                            .inner_margin(Margin::symmetric(8.0, 3.0))
+                                            .show(ui, |ui| {
+                                                ui.label(
+                                                    RichText::new(&cat.name)
+                                                        .size(11.5)
+                                                        .strong()
+                                                        .color(pal.accent),
+                                                );
+                                            });
                                     }
                                     ui.label(
                                         RichText::new(format!(
-                                            "{} Dua image(s)",
+                                            "{} image(s)",
                                             dua.dua_section.images.len()
                                         ))
                                         .size(12.0)
                                         .color(pal.text_muted),
                                     );
                                     for tag in &dua.tags {
-                                        ui.label(
-                                            RichText::new(format!("#{}", tag.name))
-                                                .size(11.5)
-                                                .color(pal.text_muted),
-                                        );
+                                        egui::Frame::none()
+                                            .fill(pal.surface_alt)
+                                            .rounding(Rounding::same(10.0))
+                                            .inner_margin(Margin::symmetric(7.0, 3.0))
+                                            .show(ui, |ui| {
+                                                ui.label(
+                                                    RichText::new(format!("#{}", tag.name))
+                                                        .size(11.5)
+                                                        .color(pal.text_muted),
+                                                );
+                                            });
                                     }
                                 });
                             });
@@ -780,12 +830,19 @@ impl DuaLibraryApp {
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if ui.button("Open").clicked() {
+                                    let open_btn = egui::Button::new(
+                                        RichText::new("Open").size(13.0).color(pal.text),
+                                    )
+                                    .fill(pal.surface_alt)
+                                    .stroke(Stroke::NONE)
+                                    .rounding(Rounding::same(10.0))
+                                    .min_size(Vec2::new(64.0, 30.0));
+                                    if ui.add(open_btn).clicked() {
                                         open_id = Some(dua.id.clone());
                                     }
                                     let star = if dua.is_favorite { "★" } else { "☆" };
                                     if ui
-                                        .button(RichText::new(star).size(16.0).color(pal.accent))
+                                        .button(RichText::new(star).size(17.0).color(pal.accent))
                                         .clicked()
                                     {
                                         toggle_fav_id = Some(dua.id.clone());
@@ -794,7 +851,7 @@ impl DuaLibraryApp {
                             );
                         });
                     });
-                ui.add_space(8.0);
+                ui.add_space(10.0);
             }
         });
 
@@ -881,7 +938,7 @@ impl DuaLibraryApp {
                             .italics(),
                     );
                 } else {
-                    self.render_image_gallery(ui, &dua.dua_section.images, &dua.title);
+                    self.render_image_gallery(ui, pal, &dua.dua_section.images, &dua.title);
                 }
             });
 
@@ -900,7 +957,7 @@ impl DuaLibraryApp {
                     ui.add_space(8.0);
                 }
                 if !dua.meaning_section.images.is_empty() {
-                    self.render_image_gallery(ui, &dua.meaning_section.images, &dua.title);
+                    self.render_image_gallery(ui, pal, &dua.meaning_section.images, &dua.title);
                 }
                 if dua.meaning_section.text.trim().is_empty()
                     && dua.meaning_section.images.is_empty()
@@ -928,7 +985,7 @@ impl DuaLibraryApp {
                     ui.add_space(8.0);
                 }
                 if !dua.benefits_section.images.is_empty() {
-                    self.render_image_gallery(ui, &dua.benefits_section.images, &dua.title);
+                    self.render_image_gallery(ui, pal, &dua.benefits_section.images, &dua.title);
                 }
                 if dua.benefits_section.text.trim().is_empty()
                     && dua.benefits_section.images.is_empty()
@@ -970,33 +1027,53 @@ impl DuaLibraryApp {
         egui::Frame::none()
             .fill(pal.surface)
             .stroke(Stroke::new(1.0_f32, pal.border))
-            .rounding(Rounding::same(10.0))
-            .inner_margin(Margin::same(16.0))
+            .rounding(Rounding::same(14.0))
+            .inner_margin(Margin::same(18.0))
             .show(ui, |ui| {
-                ui.label(RichText::new(title).size(15.0).strong().color(pal.accent));
-                ui.add_space(8.0);
+                egui::Frame::none()
+                    .fill(pal.accent_soft)
+                    .rounding(Rounding::same(10.0))
+                    .inner_margin(Margin::symmetric(10.0, 4.0))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(title).size(13.0).strong().color(pal.accent));
+                    });
+                ui.add_space(12.0);
                 add_contents(ui);
             });
     }
 
-    fn render_image_gallery(&mut self, ui: &mut egui::Ui, images: &[DuaImage], title: &str) {
+    fn render_image_gallery(
+        &mut self,
+        ui: &mut egui::Ui,
+        pal: &Palette,
+        images: &[DuaImage],
+        title: &str,
+    ) {
         ui.horizontal_wrapped(|ui| {
             for (idx, img) in images.iter().enumerate() {
                 let uri = file_uri(img.thumbnail_uri.as_deref().unwrap_or(&img.original_uri));
-                let resp = ui.add(
-                    egui::Image::new(uri)
-                        .fit_to_exact_size(Vec2::new(180.0, 140.0))
-                        .rounding(Rounding::same(8.0))
-                        .sense(egui::Sense::click()),
-                );
-                if resp.clicked() {
-                    self.image_viewer = Some(ImageViewerState {
-                        uri: img.original_uri.clone(),
-                        title: format!("{title} — Image {}", idx + 1),
-                        zoom: 1.0,
-                        pan: Vec2::ZERO,
+                egui::Frame::none()
+                    .fill(pal.surface_alt)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .rounding(Rounding::same(10.0))
+                    .inner_margin(Margin::same(6.0))
+                    .show(ui, |ui| {
+                        let resp = ui.add(
+                            egui::Image::new(uri)
+                                .fit_to_exact_size(Vec2::new(180.0, 140.0))
+                                .rounding(Rounding::same(8.0))
+                                .sense(egui::Sense::click()),
+                        );
+                        if resp.clicked() {
+                            self.image_viewer = Some(ImageViewerState {
+                                uri: img.original_uri.clone(),
+                                title: format!("{title} — Image {}", idx + 1),
+                                zoom: 1.0,
+                                pan: Vec2::ZERO,
+                            });
+                        }
                     });
-                }
+                ui.add_space(6.0);
             }
         });
     }
@@ -1272,158 +1349,226 @@ impl DuaLibraryApp {
                 .strong()
                 .color(pal.text),
         );
-        ui.add_space(12.0);
+        ui.add_space(14.0);
 
-        ui.horizontal(|ui| {
-            if ui.button("Export Library ZIP").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("dua-library-backup.zip")
-                    .add_filter("ZIP Archive", &["zip"])
-                    .save_file()
-                {
-                    if let Some(p) = path.to_str() {
-                        match backup::export_library_zip(&self.conn, p) {
-                            Ok(res) => self.set_status(
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            // Card 1: Appearance
+            Self::render_reader_section_card(ui, pal, "Appearance", |ui| {
+                ui.label(
+                    RichText::new("Choose how Dua Library looks on your device.")
+                        .size(13.0)
+                        .color(pal.text_muted),
+                );
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    for (mode, lbl) in [
+                        (ThemeMode::System, "System"),
+                        (ThemeMode::Light, "Light"),
+                        (ThemeMode::Dark, "Dark"),
+                    ] {
+                        let active = self.theme == mode;
+                        let btn = egui::Button::new(
+                            RichText::new(format!("  {lbl}  "))
+                                .size(13.0)
+                                .strong()
+                                .color(if active { pal.accent_text } else { pal.text }),
+                        )
+                        .fill(if active { pal.accent } else { pal.surface_alt })
+                        .stroke(Stroke::NONE)
+                        .rounding(Rounding::same(16.0))
+                        .min_size(Vec2::new(76.0, 32.0));
+                        if ui.add(btn).clicked() {
+                            self.theme = mode;
+                        }
+                        ui.add_space(6.0);
+                    }
+                });
+            });
+
+            ui.add_space(12.0);
+
+            // Card 2: Updates
+            Self::render_reader_section_card(ui, pal, "Updates", |ui| {
+                ui.checkbox(&mut self.include_prerelease, "Include Pre-release builds");
+                ui.add_space(8.0);
+                if ui.button("Check for Updates").clicked() {
+                    match updater::check_for_updates(self.include_prerelease) {
+                        Ok(info) if info.update_available => {
+                            self.set_status(
                                 format!(
-                                    "Exported {} Duas and {} images",
-                                    res.duas_processed, res.images_processed
+                                    "Update available: {} (current v{}). Opening GitHub...",
+                                    info.latest_version, info.current_version
                                 ),
                                 false,
-                            ),
-                            Err(e) => self.set_status(format!("Export failed: {e}"), true),
+                            );
+                            updater::open_release_page(&info.release_url);
                         }
+                        Ok(_info) => {
+                            self.set_status(
+                                "You are in the latest version already!".to_string(),
+                                false,
+                            );
+                        }
+                        Err(e) => self.set_status(e, true),
                     }
                 }
-            }
+            });
 
-            if ui.button("Inspect & Restore ZIP").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("ZIP Archive", &["zip"])
-                    .pick_file()
-                {
-                    if let Some(p) = path.to_str() {
-                        match backup::inspect_backup_zip(&self.conn, p) {
-                            Ok(preview) => {
-                                self.backup_preview = Some((p.to_string(), preview));
-                            }
-                            Err(e) => self.set_status(format!("Inspect failed: {e}"), true),
-                        }
-                    }
-                }
-            }
+            ui.add_space(12.0);
 
-            if ui.button("Cleanup Orphaned Images").clicked() {
-                let mut referenced: Vec<String> = Vec::new();
-                if let Ok(all_duas) = db::list_duas(&self.conn, &DuaFilter::default()) {
-                    for d in all_duas {
-                        for img in d
-                            .dua_section
-                            .images
-                            .iter()
-                            .chain(d.meaning_section.images.iter())
-                            .chain(d.benefits_section.images.iter())
+            // Card 3: Backup & Restore
+            Self::render_reader_section_card(ui, pal, "Backup & Restore", |ui| {
+                ui.label(
+                    RichText::new("Export your entire Dua library and images to a portable ZIP archive, or restore from an existing backup.")
+                        .size(13.0)
+                        .color(pal.text_muted),
+                );
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if ui.button("Export Library ZIP").clicked() {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .set_file_name("dua-library-backup.zip")
+                            .add_filter("ZIP Archive", &["zip"])
+                            .save_file()
                         {
-                            referenced.push(img.original_uri.clone());
-                            if let Some(t) = &img.thumbnail_uri {
-                                referenced.push(t.clone());
-                            }
-                        }
-                    }
-                }
-                match storage::cleanup_orphaned_images(&self.data_dir, &referenced) {
-                    Ok(count) => {
-                        self.set_status(format!("Removed {count} orphaned image(s)"), false);
-                    }
-                    Err(e) => self.set_status(format!("Cleanup failed: {e}"), true),
-                }
-            }
-            ui.checkbox(&mut self.include_prerelease, "Include Pre-release builds");
-            if ui.button("Check for Updates").clicked() {
-                match updater::check_for_updates(self.include_prerelease) {
-                    Ok(info) if info.update_available => {
-                        self.set_status(
-                            format!(
-                                "Update available: {} (current v{}). Opening GitHub...",
-                                info.latest_version, info.current_version
-                            ),
-                            false,
-                        );
-                        updater::open_release_page(&info.release_url);
-                    }
-                    Ok(_info) => {
-                        self.set_status(
-                            "You are in the latest version already!".to_string(),
-                            false,
-                        );
-                    }
-                    Err(e) => self.set_status(e, true),
-                }
-            }
-        });
-
-        if let Some((zip_path, preview)) = self.backup_preview.clone() {
-            ui.add_space(14.0);
-            egui::Frame::none()
-                .fill(pal.surface)
-                .stroke(Stroke::new(1.0_f32, pal.border))
-                .rounding(Rounding::same(10.0))
-                .inner_margin(Margin::same(14.0))
-                .show(ui, |ui| {
-                    ui.label(RichText::new("Backup Preview").strong().size(16.0));
-                    ui.label(format!(
-                        "Duas: {} | Images: {} | Format v{}",
-                        preview.dua_count, preview.image_count, preview.format_version
-                    ));
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        if ui.button("Restore (Merge)").clicked() {
-                            match backup::restore_backup_zip(
-                                &mut self.conn,
-                                &zip_path,
-                                "merge",
-                            ) {
-                                Ok(res) => {
-                                    self.backup_preview = None;
-                                    self.refresh_all();
-                                    self.set_status(
+                            if let Some(p) = path.to_str() {
+                                match backup::export_library_zip(&self.conn, p) {
+                                    Ok(res) => self.set_status(
                                         format!(
-                                            "Merged {} Duas and {} images",
+                                            "Exported {} Duas and {} images",
                                             res.duas_processed, res.images_processed
                                         ),
                                         false,
-                                    );
+                                    ),
+                                    Err(e) => self.set_status(format!("Export failed: {e}"), true),
                                 }
-                                Err(e) => self.set_status(format!("Restore failed: {e}"), true),
                             }
                         }
-                        if ui
-                            .button(RichText::new("Restore (Replace All)").color(pal.danger))
-                            .clicked()
+                    }
+
+                    if ui.button("Inspect & Restore ZIP").clicked() {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .add_filter("ZIP Archive", &["zip"])
+                            .pick_file()
                         {
-                            match backup::restore_backup_zip(
-                                &mut self.conn,
-                                &zip_path,
-                                "replace",
-                            ) {
-                                Ok(res) => {
-                                    self.backup_preview = None;
-                                    self.refresh_all();
-                                    self.set_status(
-                                        format!(
-                                            "Replaced library with {} Duas and {} images",
-                                            res.duas_processed, res.images_processed
-                                        ),
-                                        false,
-                                    );
+                            if let Some(p) = path.to_str() {
+                                match backup::inspect_backup_zip(&self.conn, p) {
+                                    Ok(preview) => {
+                                        self.backup_preview = Some((p.to_string(), preview));
+                                    }
+                                    Err(e) => self.set_status(format!("Inspect failed: {e}"), true),
                                 }
-                                Err(e) => self.set_status(format!("Restore failed: {e}"), true),
                             }
                         }
-                        if ui.button("Cancel").clicked() {
-                            self.backup_preview = None;
-                        }
-                    });
+                    }
                 });
-        }
+
+                if let Some((zip_path, preview)) = self.backup_preview.clone() {
+                    ui.add_space(14.0);
+                    egui::Frame::none()
+                        .fill(pal.surface_alt)
+                        .stroke(Stroke::new(1.0_f32, pal.border))
+                        .rounding(Rounding::same(12.0))
+                        .inner_margin(Margin::same(14.0))
+                        .show(ui, |ui| {
+                            ui.label(RichText::new("Backup Preview").strong().size(15.0));
+                            ui.label(format!(
+                                "Duas: {} | Images: {} | Format v{}",
+                                preview.dua_count, preview.image_count, preview.format_version
+                            ));
+                            ui.add_space(8.0);
+                            ui.horizontal(|ui| {
+                                if ui.button("Restore (Merge)").clicked() {
+                                    match backup::restore_backup_zip(
+                                        &mut self.conn,
+                                        &zip_path,
+                                        "merge",
+                                    ) {
+                                        Ok(res) => {
+                                            self.backup_preview = None;
+                                            self.refresh_all();
+                                            self.set_status(
+                                                format!(
+                                                    "Merged {} Duas and {} images",
+                                                    res.duas_processed, res.images_processed
+                                                ),
+                                                false,
+                                            );
+                                        }
+                                        Err(e) => {
+                                            self.set_status(format!("Restore failed: {e}"), true)
+                                        }
+                                    }
+                                }
+                                if ui
+                                    .button(RichText::new("Restore (Replace All)").color(pal.danger))
+                                    .clicked()
+                                {
+                                    match backup::restore_backup_zip(
+                                        &mut self.conn,
+                                        &zip_path,
+                                        "replace",
+                                    ) {
+                                        Ok(res) => {
+                                            self.backup_preview = None;
+                                            self.refresh_all();
+                                            self.set_status(
+                                                format!(
+                                                    "Replaced library with {} Duas and {} images",
+                                                    res.duas_processed, res.images_processed
+                                                ),
+                                                false,
+                                            );
+                                        }
+                                        Err(e) => {
+                                            self.set_status(format!("Restore failed: {e}"), true)
+                                        }
+                                    }
+                                }
+                                if ui.button("Cancel").clicked() {
+                                    self.backup_preview = None;
+                                }
+                            });
+                        });
+                }
+            });
+
+            ui.add_space(12.0);
+
+            // Card 4: Storage
+            Self::render_reader_section_card(ui, pal, "Storage", |ui| {
+                ui.label(
+                    RichText::new("Remove unreferenced image files left over from deleted Duas.")
+                        .size(13.0)
+                        .color(pal.text_muted),
+                );
+                ui.add_space(10.0);
+                if ui.button("Cleanup Orphaned Images").clicked() {
+                    let mut referenced: Vec<String> = Vec::new();
+                    if let Ok(all_duas) = db::list_duas(&self.conn, &DuaFilter::default()) {
+                        for d in all_duas {
+                            for img in d
+                                .dua_section
+                                .images
+                                .iter()
+                                .chain(d.meaning_section.images.iter())
+                                .chain(d.benefits_section.images.iter())
+                            {
+                                referenced.push(img.original_uri.clone());
+                                if let Some(t) = &img.thumbnail_uri {
+                                    referenced.push(t.clone());
+                                }
+                            }
+                        }
+                    }
+                    match storage::cleanup_orphaned_images(&self.data_dir, &referenced) {
+                        Ok(count) => {
+                            self.set_status(format!("Removed {count} orphaned image(s)"), false);
+                        }
+                        Err(e) => self.set_status(format!("Cleanup failed: {e}"), true),
+                    }
+                }
+            });
+        });
     }
 }
