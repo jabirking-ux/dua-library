@@ -380,6 +380,13 @@ unsafe extern "system" fn wnd_proc(
 }
 
 fn main() {
+    if env::args().any(|a| a == "--silent" || a == "/S" || a == "-s") {
+        let local_app_data = env::var("LOCALAPPDATA").unwrap_or_else(|_| "C:\\".to_string());
+        let install_dir = PathBuf::from(&local_app_data).join("Dua Library");
+        let _ = install_app(&install_dir, true);
+        return;
+    }
+
     unsafe {
         let hinst = GetModuleHandleW(null());
         let cls_name = to_wide("DuaLibrarySetupClass");

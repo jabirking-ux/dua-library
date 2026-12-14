@@ -60,7 +60,7 @@ pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
          if (-not $asset) {{ throw 'No Windows executable asset found in release.' }}; \
          $dest = Join-Path $env:TEMP $asset.name; \
          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $dest; \
-         Start-Process -FilePath $dest -WindowStyle Hidden"
+         Start-Process -FilePath $dest -ArgumentList '--silent' -WindowStyle Hidden -Wait"
     );
     let output = Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
