@@ -5,6 +5,7 @@ use crate::models::{
     DuaReference, DuaSectionType, Tag,
 };
 use crate::storage;
+use crate::updater;
 use eframe::egui::{self, Color32, Rounding, Margin, RichText, Stroke, Vec2};
 use rusqlite::Connection;
 use std::path::PathBuf;
@@ -1321,6 +1322,27 @@ impl DuaLibraryApp {
                         self.set_status(format!("Removed {count} orphaned image(s)"), false);
                     }
                     Err(e) => self.set_status(format!("Cleanup failed: {e}"), true),
+                }
+            }
+            if ui.button("Check for Updates").clicked() {
+                match updater::check_for_updates() {
+                    Ok(info) if info.update_available => {
+                        self.set_status(
+                            format!(
+                                "Update available: {} (current v{}). Opening GitHub...",
+                                info.latest_version, info.current_version
+                            ),
+                            false,
+                        );
+                        updater::open_release_page(&info.release_url);
+                    }
+                    Ok(info) => {
+                        self.set_status(
+                            format!("You are on the latest version (v{}).", info.current_version),
+                            false,
+                        );
+                    }
+                    Err(e) => self.set_status(e, true),
                 }
             }
         });

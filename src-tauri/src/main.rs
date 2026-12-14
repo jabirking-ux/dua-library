@@ -5,6 +5,7 @@ mod db;
 mod models;
 mod storage;
 mod ui;
+mod updater;
 
 use directories::ProjectDirs;
 use rusqlite::Connection;
