@@ -732,13 +732,29 @@ impl eframe::App for DuaLibraryApp {
                     });
                 });
         } else {
+        let solid_rail_bg = if is_dark_bg {
+            Color32::from_rgb(20, 25, 23)
+        } else {
+            Color32::from_rgb(245, 247, 246)
+        };
+        let header_color = if is_dark_bg {
+            Color32::from_rgb(156, 168, 163)
+        } else {
+            Color32::from_rgb(90, 102, 97)
+        };
+        let inactive_text_color = if is_dark_bg {
+            Color32::WHITE
+        } else {
+            Color32::from_rgb(17, 24, 21)
+        };
+
         egui::SidePanel::left("nav_rail")
             .exact_width(228.0)
             .resizable(false)
             .frame(
                 egui::Frame::none()
-                    .fill(rail_bg)
-                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .fill(solid_rail_bg)
+                    .stroke(Stroke::NONE)
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
             .show(ctx, |ui| {
@@ -786,7 +802,7 @@ impl eframe::App for DuaLibraryApp {
                                 RichText::new(group_label)
                                     .size(10.5)
                                     .strong()
-                                    .color(pal.text_muted),
+                                    .color(header_color),
                             );
                             ui.add_space(6.0);
                             let rail_w = ui.available_width();
@@ -795,18 +811,16 @@ impl eframe::App for DuaLibraryApp {
                                     ActiveView::Tab(t) => *t == tab,
                                     _ => *last_tab == tab,
                                 };
-                                let anim_t = ctx.animate_bool_with_time(
-                                    egui::Id::new(("nav_anim", tab as u8)),
-                                    selected,
-                                    0.20,
-                                );
-                                let fill = Color32::from_rgba_unmultiplied(
-                                    pal.accent_soft.r(),
-                                    pal.accent_soft.g(),
-                                    pal.accent_soft.b(),
-                                    (pal.accent_soft.a() as f32 * anim_t) as u8,
-                                );
-                                let text_color = if selected { pal.accent } else { pal.text };
+                                let fill = if selected {
+                                    pal.accent_soft
+                                } else {
+                                    Color32::TRANSPARENT
+                                };
+                                let text_color = if selected {
+                                    pal.accent
+                                } else {
+                                    inactive_text_color
+                                };
                                 let btn = egui::Button::new(
                                     RichText::new(label)
                                         .size(13.5)
@@ -819,16 +833,15 @@ impl eframe::App for DuaLibraryApp {
                                 .min_size(Vec2::new(rail_w, 36.0));
 
                                 let resp = ui.add(btn);
-                                if anim_t > 0.02 {
-                                    let bar_h = 18.0 * anim_t;
+                                if selected {
                                     let bar_rect = egui::Rect::from_center_size(
                                         egui::pos2(resp.rect.left() + 3.0, resp.rect.center().y),
-                                        Vec2::new(3.0, bar_h),
+                                        Vec2::new(3.0, 18.0),
                                     );
                                     ui.painter().rect_filled(
                                         bar_rect,
                                         Rounding::same(2.0),
-                                        pal.accent.linear_multiply(anim_t),
+                                        pal.accent,
                                     );
                                 }
                                 if resp.clicked() {
