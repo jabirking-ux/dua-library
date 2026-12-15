@@ -64,7 +64,7 @@ npm test
 
 ## License
 
-License decision is currently pending. All rights reserved until a license is explicitly chosen.
+Dual-licensed under either the [MIT License](LICENSE-MIT) or the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.en.html), at your option.
 
 ## Laptop ↔ Android ZIP Sync (Beta)
 
