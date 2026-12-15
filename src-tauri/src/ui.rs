@@ -942,10 +942,12 @@ impl eframe::App for DuaLibraryApp {
                 .order(egui::Order::Foreground)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    // Scroll wheel zoom
-                    let scroll_y = ctx.input(|i| i.raw_scroll_delta.y);
-                    if scroll_y.abs() > 0.0 {
-                        let factor = if scroll_y > 0.0 { 1.12 } else { 0.89 };
+                    // Mouse wheel & pinch zoom
+                    let (scroll_y, pinch_zoom) = ctx.input(|i| (i.raw_scroll_delta.y, i.zoom_delta()));
+                    if (pinch_zoom - 1.0).abs() > 0.001 {
+                        viewer.target_zoom = (viewer.target_zoom * pinch_zoom).clamp(0.25, 5.0);
+                    } else if scroll_y.abs() > 0.0 {
+                        let factor = (1.0 + scroll_y * 0.0025).clamp(0.75, 1.35);
                         viewer.target_zoom = (viewer.target_zoom * factor).clamp(0.25, 5.0);
                     }
 
