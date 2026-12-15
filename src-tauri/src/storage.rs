@@ -220,3 +220,17 @@ fn walk_files(dir: &Path) -> Vec<PathBuf> {
     }
     files
 }
+
+pub fn cache_image_as_webp(
+    app_data_dir: &Path,
+    source_path: &str,
+    image_id: &str,
+) -> Result<PathBuf, String> {
+    let img = image::open(source_path).map_err(|e| e.to_string())?;
+    let cache_dir = app_data_dir.join("dua_images").join("cache_webp");
+    fs::create_dir_all(&cache_dir).map_err(|e| e.to_string())?;
+    let cache_path = cache_dir.join(format!("{image_id}.webp"));
+    img.save_with_format(&cache_path, image::ImageFormat::WebP)
+        .map_err(|e| e.to_string())?;
+    Ok(cache_path)
+}

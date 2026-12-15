@@ -35,6 +35,8 @@ struct AppSettings {
     theme: ThemeMode,
     include_prerelease: bool,
     auto_install_updates: bool,
+    #[serde(default)]
+    pub auto_cache_webp: bool,
 }
 
 impl Default for AppSettings {
@@ -43,6 +45,7 @@ impl Default for AppSettings {
             theme: ThemeMode::System,
             include_prerelease: false,
             auto_install_updates: false,
+            auto_cache_webp: false,
         }
     }
 }
@@ -180,6 +183,7 @@ pub struct DuaLibraryApp {
     theme: ThemeMode,
     include_prerelease: bool,
     auto_install_updates: bool,
+    auto_cache_webp: bool,
     view: ActiveView,
     last_tab: NavTab,
 
@@ -228,6 +232,7 @@ impl DuaLibraryApp {
             theme: settings.theme,
             include_prerelease: settings.include_prerelease,
             auto_install_updates: settings.auto_install_updates,
+            auto_cache_webp: settings.auto_cache_webp,
             view: ActiveView::Tab(NavTab::Library),
             last_tab: NavTab::Library,
             categories: Vec::new(),
@@ -272,6 +277,7 @@ impl DuaLibraryApp {
             theme: self.theme,
             include_prerelease: self.include_prerelease,
             auto_install_updates: self.auto_install_updates,
+            auto_cache_webp: self.auto_cache_webp,
         };
         if let Ok(json) = serde_json::to_string_pretty(&settings) {
             let _ = std::fs::write(self.data_dir.join("settings.json"), json);
@@ -422,6 +428,13 @@ impl DuaLibraryApp {
                         order,
                     ) {
                         Ok(img) => {
+                            if self.auto_cache_webp {
+                                let _ = storage::cache_image_as_webp(
+                                    &self.data_dir,
+                                    path_str,
+                                    &img.id,
+                                );
+                            }
                             target_vec.push(img);
                             imported += 1;
                         }
@@ -2145,6 +2158,16 @@ impl DuaLibraryApp {
 
             // Card 4: Storage
             Self::render_reader_section_card(ui, pal, "Storage", |ui| {
+                if ui
+                    .checkbox(
+                        &mut self.auto_cache_webp,
+                        "Auto-save imported images to app cache as .webp",
+                    )
+                    .changed()
+                {
+                    self.save_settings();
+                }
+                ui.add_space(6.0);
                 ui.label(
                     RichText::new("Remove unreferenced image files left over from deleted Duas.")
                         .size(13.0)
