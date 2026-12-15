@@ -1022,17 +1022,15 @@ impl DuaLibraryApp {
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 let all_selected = self.selected_category_id.is_none();
-                if ui
-                    .selectable_label(all_selected, "All Categories")
-                    .clicked()
-                {
+                if ui_pill_button(ui, pal, "cat_all", "All Categories", all_selected).clicked() {
                     self.selected_category_id = None;
                     self.refresh_duas();
                 }
                 let cats = self.categories.clone();
                 for cat in cats {
                     let selected = self.selected_category_id.as_deref() == Some(&cat.id);
-                    if ui.selectable_label(selected, &cat.name).clicked() {
+                    if ui_pill_button(ui, pal, ("cat_chip", &cat.id), &cat.name, selected).clicked()
+                    {
                         self.selected_category_id = Some(cat.id.clone());
                         self.refresh_duas();
                     }
@@ -1045,8 +1043,14 @@ impl DuaLibraryApp {
     }
 
     fn render_search(&mut self, ui: &mut egui::Ui, pal: &Palette) {
-        ui.heading(RichText::new("Search").size(24.0).strong().color(pal.text));
-        ui.add_space(8.0);
+        ui_section_header(
+            ui,
+            pal,
+            "Search",
+            Some("Find duas by title, meaning, benefits, category, or tags"),
+            Some(&format!("{} results", self.duas.len())),
+        );
+        ui.add_space(6.0);
         let resp = ui.add(
             egui::TextEdit::singleline(&mut self.search_query)
                 .hint_text("Search by title, meaning, benefits, category, or tags...")
@@ -1056,7 +1060,21 @@ impl DuaLibraryApp {
             self.refresh_duas();
         }
         ui.add_space(14.0);
-        self.render_dua_list(ui, pal);
+        if self.duas.is_empty() && !self.search_query.trim().is_empty() {
+            if ui_empty_state_card(
+                ui,
+                pal,
+                "?",
+                "No matching duas found",
+                "Try a shorter keyword, a tag, or clear the search query.",
+                Some("Clear Search"),
+            ) {
+                self.search_query.clear();
+                self.refresh_duas();
+            }
+        } else {
+            self.render_dua_list(ui, pal);
+        }
     }
 
     fn render_dua_list(&mut self, ui: &mut egui::Ui, pal: &Palette) {
@@ -1247,6 +1265,8 @@ impl DuaLibraryApp {
                                                 },
                                             );
                                         });
+                                        ui.add_space(4.0);
+                                        ui_dua_card_metadata_strip(ui, pal, &dua);
                                     });
                                 let hovered = ui.rect_contains_pointer(card_resp.response.rect);
                                 let hover_t = ui.ctx().animate_bool_with_time(
@@ -1286,6 +1306,22 @@ impl DuaLibraryApp {
             self.view = ActiveView::Tab(self.last_tab);
             return;
         };
+
+        let current_idx = self
+            .duas
+            .iter()
+            .position(|d| d.id == dua.id)
+            .unwrap_or(0);
+        let filled_sections = [
+            !dua.dua_section.images.is_empty(),
+            !dua.meaning_section.text.trim().is_empty()
+                || !dua.meaning_section.images.is_empty(),
+            !dua.benefits_section.text.trim().is_empty()
+                || !dua.benefits_section.images.is_empty(),
+        ]
+        .into_iter()
+        .filter(|&b| b)
+        .count();
 
         ui.horizontal(|ui| {
             let back_btn = egui::Button::new(RichText::new("← Back").size(13.0).color(pal.text))
@@ -1362,6 +1398,8 @@ impl DuaLibraryApp {
         });
 
         ui.add(egui::Separator::default().spacing(12.0));
+        ui_reading_progress_bar(ui, pal, current_idx, self.duas.len(), filled_sections);
+        ui.add_space(10.0);
         smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
             let col_w = ui.available_width().min(760.0);
             ui.vertical_centered(|ui| {
@@ -1645,13 +1683,15 @@ impl DuaLibraryApp {
             ui.add(egui::Separator::default().spacing(16.0));
 
             // Section 1: The Dua (Images ONLY — NO text input)
-            ui.label(
-                RichText::new("Section 1 — The Dua (Images Only)")
-                    .size(16.0)
-                    .strong()
-                    .color(pal.accent),
+            ui_editor_section_card_header(
+                ui,
+                pal,
+                1,
+                "Section 1 — The Dua",
+                "Images only (Arabic/scripture scans)",
+                !self.editor.dua_images.is_empty(),
+                self.editor.dua_images.len(),
             );
-            ui.add_space(6.0);
             if ui.button("+ Add Dua Images").clicked() {
                 self.pick_and_import_images(DuaSectionType::Dua);
             }
@@ -1660,13 +1700,16 @@ impl DuaLibraryApp {
             ui.add(egui::Separator::default().spacing(16.0));
 
             // Section 2: The Meaning (Images + Text)
-            ui.label(
-                RichText::new("Section 2 — The Meaning")
-                    .size(16.0)
-                    .strong()
-                    .color(pal.accent),
+            ui_editor_section_card_header(
+                ui,
+                pal,
+                2,
+                "Section 2 — The Meaning",
+                "Translation, tafsir, and optional reference images",
+                !self.editor.meaning_text.trim().is_empty()
+                    || !self.editor.meaning_images.is_empty(),
+                self.editor.meaning_images.len(),
             );
-            ui.add_space(6.0);
             ui.add(
                 egui::TextEdit::multiline(&mut self.editor.meaning_text)
                     .hint_text("Enter meaning / translation text...")
@@ -1682,13 +1725,16 @@ impl DuaLibraryApp {
             ui.add(egui::Separator::default().spacing(16.0));
 
             // Section 3: The Benefits (Images + Text)
-            ui.label(
-                RichText::new("Section 3 — The Benefits")
-                    .size(16.0)
-                    .strong()
-                    .color(pal.accent),
+            ui_editor_section_card_header(
+                ui,
+                pal,
+                3,
+                "Section 3 — The Benefits",
+                "Virtues, context, and optional reference images",
+                !self.editor.benefits_text.trim().is_empty()
+                    || !self.editor.benefits_images.is_empty(),
+                self.editor.benefits_images.len(),
             );
-            ui.add_space(6.0);
             ui.add(
                 egui::TextEdit::multiline(&mut self.editor.benefits_text)
                     .hint_text("Enter benefits / virtues text...")
@@ -1809,7 +1855,40 @@ impl DuaLibraryApp {
         }
 
         ui.add_space(18.0);
-        ui.label(RichText::new("Tags").size(16.0).strong().color(pal.accent));
+        ui_section_header(
+            ui,
+            pal,
+            "Category Overview",
+            Some("Click any category chip to filter your Library"),
+            Some(&format!("{} total", self.categories.len())),
+        );
+        ui.horizontal_wrapped(|ui| {
+            let cats = self.categories.clone();
+            for cat in cats {
+                let count = self
+                    .duas
+                    .iter()
+                    .filter(|d| d.category.as_ref().map(|c| c.id.as_str()) == Some(cat.id.as_str()))
+                    .count();
+                let selected = self.selected_category_id.as_deref() == Some(cat.id.as_str());
+                if ui_category_chip_with_count(ui, pal, ("cat_overview", &cat.id), &cat.name, count, selected)
+                    .clicked()
+                {
+                    self.selected_category_id = Some(cat.id.clone());
+                    self.view = ActiveView::Tab(NavTab::Library);
+                    self.refresh_duas();
+                }
+            }
+        });
+
+        ui.add_space(18.0);
+        ui_section_header(
+            ui,
+            pal,
+            "Tags",
+            Some("Organize duas with flexible cross-cutting labels"),
+            Some(&format!("{} tags", self.tags.len())),
+        );
         ui.horizontal(|ui| {
             ui.text_edit_singleline(&mut self.new_tag_name);
             if ui.button("Add Tag").clicked() && !self.new_tag_name.trim().is_empty() {
@@ -2234,14 +2313,17 @@ impl DuaLibraryApp {
                             (NavTab::Backup, "Go to Backup & Settings"),
                         ] {
                             if q.is_empty() || label.to_lowercase().contains(&q) {
-                                let btn = egui::Button::new(
-                                    RichText::new(label).size(13.0).color(pal.text),
+                                if ui_command_palette_row(
+                                    ui,
+                                    pal,
+                                    ("cmd_nav", label),
+                                    label,
+                                    None,
+                                    Some("Tab"),
+                                    false,
                                 )
-                                .fill(Color32::TRANSPARENT)
-                                .stroke(Stroke::NONE)
-                                .rounding(Rounding::same(8.0))
-                                .min_size(Vec2::new(ui.available_width(), 30.0));
-                                if ui.add(btn).clicked() {
+                                .clicked()
+                                {
                                     switch_tab = Some(tab);
                                 }
                             }
@@ -2400,23 +2482,18 @@ impl DuaLibraryApp {
                 ("Esc", "Close active modal or palette"),
             ] {
                 ui.horizontal(|ui| {
-                    egui::Frame::none()
-                        .fill(pal.surface_alt)
-                        .rounding(Rounding::same(6.0))
-                        .inner_margin(Margin::symmetric(8.0, 3.0))
-                        .show(ui, |ui| {
-                            ui.label(
-                                RichText::new(keys)
-                                    .size(12.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                        });
+                    ui_keycap_pill(ui, pal, keys);
                     ui.add_space(8.0);
                     ui.label(RichText::new(desc).size(13.0).color(pal.text));
                 });
                 ui.add_space(4.0);
             }
+            ui_divider_with_label(ui, pal, "NAVIGATION");
+            ui.label(
+                RichText::new("Use the left rail or Ctrl + K to jump between Library, Favorites, Search, Categories, and Backup.")
+                    .size(12.0)
+                    .color(pal.text_muted),
+            );
         });
     }
 
@@ -2436,7 +2513,44 @@ impl DuaLibraryApp {
         let data_dir_str = self.data_dir.display().to_string();
         let version = env!("CARGO_PKG_VERSION");
 
+        ui_backup_health_card(
+            ui,
+            pal,
+            total_duas,
+            total_imgs,
+            self.auto_cache_webp,
+        );
+        ui.add_space(12.0);
         Self::render_reader_section_card(ui, pal, "About & Diagnostics", |ui| {
+            ui_diagnostic_kv_row(
+                ui,
+                pal,
+                "Application Version",
+                &format!("v{version}"),
+                Some(pal.accent),
+            );
+            ui_diagnostic_kv_row(
+                ui,
+                pal,
+                "Library Duas",
+                &format!("{total_duas} entries"),
+                None,
+            );
+            ui_diagnostic_kv_row(
+                ui,
+                pal,
+                "Categories / Tags",
+                &format!("{total_cats} / {total_tags}"),
+                None,
+            );
+            ui_diagnostic_kv_row(
+                ui,
+                pal,
+                "Attached Images",
+                &format!("{total_imgs} files"),
+                None,
+            );
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(format!("Dua Library v{version}"))
@@ -2625,4 +2739,568 @@ fn smooth_scroll_area(
     }
 
     ui.ctx().data_mut(|d| d.insert_temp(scroll_id, state));
+}
+
+// ============================================================================
+// High-Craft Modular UI Kit & Custom-Drawn Components
+// ============================================================================
+
+/// Consistent elevated card frame with subtle border and generous inner margin.
+fn ui_card_frame(pal: &Palette) -> egui::Frame {
+    egui::Frame::none()
+        .fill(pal.surface)
+        .stroke(Stroke::new(1.0_f32, pal.border))
+        .rounding(Rounding::same(12.0))
+        .inner_margin(Margin::symmetric(18.0, 14.0))
+}
+
+/// Custom-drawn section header with an accent vertical bar, title, optional
+/// subtitle, and an optional right-aligned pill badge.
+fn ui_section_header(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    title: &str,
+    subtitle: Option<&str>,
+    badge: Option<&str>,
+) {
+    ui.horizontal(|ui| {
+        let (bar_rect, _) = ui.allocate_exact_size(egui::vec2(4.0, 22.0), egui::Sense::hover());
+        ui.painter()
+            .rect_filled(bar_rect, Rounding::same(2.0), pal.accent);
+        ui.add_space(6.0);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(
+                RichText::new(title)
+                    .size(17.0)
+                    .strong()
+                    .color(pal.text),
+            );
+            if let Some(sub) = subtitle {
+                ui.label(
+                    RichText::new(sub)
+                        .size(12.0)
+                        .color(pal.text_muted),
+                );
+            }
+        });
+        if let Some(b) = badge {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui_metadata_badge(ui, pal, b, pal.accent_soft, pal.accent);
+            });
+        }
+    });
+    ui.add_space(4.0);
+}
+
+/// Animated hover/press pill button with smooth color and border interpolation.
+fn ui_pill_button(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    id_salt: impl std::hash::Hash,
+    label: &str,
+    active: bool,
+) -> egui::Response {
+    let font_id = egui::FontId::proportional(12.5);
+    let galley = ui.painter().layout_no_wrap(
+        label.to_string(),
+        font_id,
+        if active { pal.accent_text } else { pal.text },
+    );
+    let desired_size = egui::vec2(galley.size().x + 22.0, 28.0);
+    let (rect, response) = ui.allocate_exact_size(desired_size, egui::Sense::click());
+
+    let anim_id = ui.make_persistent_id(&id_salt);
+    let hover_t = ui
+        .ctx()
+        .animate_bool(anim_id.with("hover"), response.hovered());
+    let press_t = ui
+        .ctx()
+        .animate_bool(anim_id.with("press"), response.is_pointer_button_down_on());
+
+    let base_fill = if active {
+        pal.accent
+    } else {
+        pal.surface_alt
+    };
+    let hover_fill = if active {
+        pal.accent
+    } else {
+        pal.accent_soft
+    };
+    let fill = lerp_color32(base_fill, hover_fill, hover_t);
+    let fill = if press_t > 0.01 {
+        lerp_color32(fill, pal.accent_soft, press_t * 0.35)
+    } else {
+        fill
+    };
+
+    let stroke_color = if active {
+        pal.accent
+    } else {
+        lerp_color32(pal.border, pal.accent, hover_t * 0.65)
+    };
+
+    ui.painter().rect_filled(rect, Rounding::same(14.0), fill);
+    ui.painter().rect_stroke(
+        rect,
+        Rounding::same(14.0),
+        Stroke::new(1.0_f32, stroke_color),
+    );
+
+    let text_pos = rect.center() - galley.size() * 0.5;
+    ui.painter().galley(
+        text_pos,
+        galley,
+        if active { pal.accent_text } else { pal.text },
+    );
+
+    response
+}
+
+/// Linearly interpolate between two Color32 values.
+fn lerp_color32(a: Color32, b: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
+    let inv = 1.0 - t;
+    Color32::from_rgba_unmultiplied(
+        (a.r() as f32 * inv + b.r() as f32 * t).round() as u8,
+        (a.g() as f32 * inv + b.g() as f32 * t).round() as u8,
+        (a.b() as f32 * inv + b.b() as f32 * t).round() as u8,
+        (a.a() as f32 * inv + b.a() as f32 * t).round() as u8,
+    )
+}
+
+/// Crisp pill badge for Dua card metadata, counts, and status indicators.
+fn ui_metadata_badge(
+    ui: &mut egui::Ui,
+    _pal: &Palette,
+    label: &str,
+    bg_color: Color32,
+    text_color: Color32,
+) {
+    let font_id = egui::FontId::proportional(11.0);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font_id, text_color);
+    let size = egui::vec2(galley.size().x + 14.0, 20.0);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    ui.painter()
+        .rect_filled(rect, Rounding::same(10.0), bg_color);
+    let text_pos = rect.center() - galley.size() * 0.5;
+    ui.painter().galley(text_pos, galley, text_color);
+}
+
+/// Styled empty-state card with custom-drawn circular emblem, title,
+/// description, and optional primary action button.
+fn ui_empty_state_card(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    emblem: &str,
+    title: &str,
+    description: &str,
+    action_label: Option<&str>,
+) -> bool {
+    let mut clicked = false;
+    ui.add_space(18.0);
+    ui_card_frame(pal).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.vertical_centered(|ui| {
+            ui.add_space(14.0);
+            let (circle_rect, _) =
+                ui.allocate_exact_size(egui::vec2(52.0, 52.0), egui::Sense::hover());
+            ui.painter()
+                .circle_filled(circle_rect.center(), 26.0, pal.accent_soft);
+            ui.painter().circle_stroke(
+                circle_rect.center(),
+                26.0,
+                Stroke::new(1.0_f32, pal.accent),
+            );
+            let galley = ui.painter().layout_no_wrap(
+                emblem.to_string(),
+                egui::FontId::proportional(20.0),
+                pal.accent,
+            );
+            ui.painter().galley(
+                circle_rect.center() - galley.size() * 0.5,
+                galley,
+                pal.accent,
+            );
+
+            ui.add_space(10.0);
+            ui.label(RichText::new(title).size(16.0).strong().color(pal.text));
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(description)
+                    .size(13.0)
+                    .color(pal.text_muted),
+            );
+
+            if let Some(btn_text) = action_label {
+                ui.add_space(12.0);
+                if ui_pill_button(ui, pal, ("empty_action", title), btn_text, true).clicked() {
+                    clicked = true;
+                }
+            }
+            ui.add_space(10.0);
+        });
+    });
+    clicked
+}
+
+/// Horizontal hairline divider with a centered muted label.
+fn ui_divider_with_label(ui: &mut egui::Ui, pal: &Palette, label: &str) {
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        let avail = ui.available_width();
+        let galley = ui.painter().layout_no_wrap(
+            label.to_string(),
+            egui::FontId::proportional(11.0),
+            pal.text_muted,
+        );
+        let text_w = galley.size().x + 14.0;
+        let line_w = ((avail - text_w) * 0.5).max(12.0);
+
+        let (left_rect, _) = ui.allocate_exact_size(egui::vec2(line_w, 16.0), egui::Sense::hover());
+        ui.painter().line_segment(
+            [left_rect.left_center(), left_rect.right_center()],
+            Stroke::new(1.0_f32, pal.border),
+        );
+
+        let (mid_rect, _) = ui.allocate_exact_size(egui::vec2(text_w, 16.0), egui::Sense::hover());
+        ui.painter().galley(
+            mid_rect.center() - galley.size() * 0.5,
+            galley,
+            pal.text_muted,
+        );
+
+        let (right_rect, _) = ui.allocate_exact_size(egui::vec2(line_w, 16.0), egui::Sense::hover());
+        ui.painter().line_segment(
+            [right_rect.left_center(), right_rect.right_center()],
+            Stroke::new(1.0_f32, pal.border),
+        );
+    });
+    ui.add_space(6.0);
+}
+
+/// Styled keyboard shortcut keycap pill.
+fn ui_keycap_pill(ui: &mut egui::Ui, pal: &Palette, keys: &str) {
+    let galley = ui.painter().layout_no_wrap(
+        keys.to_string(),
+        egui::FontId::monospace(11.0),
+        pal.text,
+    );
+    let size = egui::vec2(galley.size().x + 12.0, 20.0);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    ui.painter()
+        .rect_filled(rect, Rounding::same(5.0), pal.surface_alt);
+    ui.painter().rect_stroke(
+        rect,
+        Rounding::same(5.0),
+        Stroke::new(1.0_f32, pal.border),
+    );
+    ui.painter()
+        .galley(rect.center() - galley.size() * 0.5, galley, pal.text);
+}
+
+/// Custom-drawn rounded progress bar.
+fn ui_progress_bar(ui: &mut egui::Ui, pal: &Palette, fraction: f32, height: f32) {
+    let frac = fraction.clamp(0.0, 1.0);
+    let width = ui.available_width().max(40.0);
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+    let radius = Rounding::same(height * 0.5);
+    ui.painter().rect_filled(rect, radius, pal.surface_alt);
+    if frac > 0.005 {
+        let fill_w = (rect.width() * frac).max(height);
+        let fill_rect = egui::Rect::from_min_size(rect.min, egui::vec2(fill_w.min(rect.width()), height));
+        ui.painter().rect_filled(fill_rect, radius, pal.accent);
+    }
+}
+
+/// Custom-drawn status indicator dot + label.
+fn ui_status_dot(ui: &mut egui::Ui, pal: &Palette, color: Color32, label: &str) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        let (dot_rect, _) = ui.allocate_exact_size(egui::vec2(8.0, 14.0), egui::Sense::hover());
+        ui.painter().circle_filled(dot_rect.center(), 3.5, color);
+        ui.label(RichText::new(label).size(12.0).color(pal.text_muted));
+    });
+}
+
+/// Key-value diagnostic row with optional status dot.
+fn ui_diagnostic_kv_row(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    key: &str,
+    value: &str,
+    status_color: Option<Color32>,
+) {
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(key)
+                .size(12.5)
+                .color(pal.text_muted),
+        );
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                RichText::new(value)
+                    .size(12.5)
+                    .strong()
+                    .color(pal.text),
+            );
+            if let Some(c) = status_color {
+                let (dot_rect, _) =
+                    ui.allocate_exact_size(egui::vec2(10.0, 14.0), egui::Sense::hover());
+                ui.painter().circle_filled(dot_rect.center(), 3.5, c);
+            }
+        });
+    });
+}
+
+/// Reader focus/progress header showing position in library and section completeness.
+fn ui_reading_progress_bar(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    current_idx: usize,
+    total_count: usize,
+    filled_sections: usize,
+) {
+    ui_card_frame(pal).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            let pos_text = if total_count > 0 {
+                format!("Dua {} of {}", current_idx + 1, total_count)
+            } else {
+                "Reader".to_string()
+            };
+            ui_metadata_badge(ui, pal, &pos_text, pal.accent_soft, pal.accent);
+            ui_metadata_badge(
+                ui,
+                pal,
+                &format!("{filled_sections}/3 sections"),
+                pal.surface_alt,
+                pal.text_muted,
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let pct = if total_count > 0 {
+                    ((current_idx + 1) as f32 / total_count as f32 * 100.0).round() as usize
+                } else {
+                    100
+                };
+                ui.label(
+                    RichText::new(format!("{pct}%"))
+                        .size(11.5)
+                        .color(pal.text_muted),
+                );
+            });
+        });
+        ui.add_space(6.0);
+        let frac = if total_count > 0 {
+            (current_idx + 1) as f32 / total_count as f32
+        } else {
+            1.0
+        };
+        ui_progress_bar(ui, pal, frac, 5.0);
+    });
+}
+
+/// Guided section-by-section header for the 3-section Dua editor.
+fn ui_editor_section_card_header(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    step_num: usize,
+    title: &str,
+    subtitle: &str,
+    has_content: bool,
+    image_count: usize,
+) {
+    ui.horizontal(|ui| {
+        let (badge_rect, _) =
+            ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
+        let bg = if has_content { pal.accent } else { pal.surface_alt };
+        let fg = if has_content { pal.accent_text } else { pal.text_muted };
+        ui.painter().circle_filled(badge_rect.center(), 12.0, bg);
+        let galley = ui.painter().layout_no_wrap(
+            step_num.to_string(),
+            egui::FontId::proportional(12.0),
+            fg,
+        );
+        ui.painter()
+            .galley(badge_rect.center() - galley.size() * 0.5, galley, fg);
+
+        ui.add_space(6.0);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
+            ui.label(RichText::new(title).size(14.5).strong().color(pal.text));
+            ui.label(RichText::new(subtitle).size(11.5).color(pal.text_muted));
+        });
+
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if image_count > 0 {
+                ui_metadata_badge(
+                    ui,
+                    pal,
+                    &format!("{image_count} img"),
+                    pal.accent_soft,
+                    pal.accent,
+                );
+            }
+            if has_content {
+                ui_status_dot(ui, pal, pal.accent, "Ready");
+            } else {
+                ui_status_dot(ui, pal, pal.text_muted, "Optional");
+            }
+        });
+    });
+    ui.add_space(6.0);
+}
+
+/// Renders a compact metadata badge strip for a Dua card (sections, images, category).
+fn ui_dua_card_metadata_strip(ui: &mut egui::Ui, pal: &Palette, dua: &Dua) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(6.0, 4.0);
+        let img_count = dua.dua_section.images.len()
+            + dua.meaning_section.images.len()
+            + dua.benefits_section.images.len();
+        if !dua.dua_section.images.is_empty() {
+            ui_metadata_badge(ui, pal, "Dua", pal.accent_soft, pal.accent);
+        }
+        if !dua.meaning_section.text.trim().is_empty() || !dua.meaning_section.images.is_empty() {
+            ui_metadata_badge(ui, pal, "Meaning", pal.surface_alt, pal.text_muted);
+        }
+        if !dua.benefits_section.text.trim().is_empty() || !dua.benefits_section.images.is_empty() {
+            ui_metadata_badge(ui, pal, "Benefits", pal.surface_alt, pal.text_muted);
+        }
+        if img_count > 0 {
+            ui_metadata_badge(
+                ui,
+                pal,
+                &format!("{img_count} img"),
+                pal.surface_alt,
+                pal.text_muted,
+            );
+        }
+        if dua.is_favorite {
+            ui_metadata_badge(ui, pal, "Favorite", pal.accent_soft, pal.accent);
+        }
+    });
+}
+
+/// Custom-drawn category/tag chip with an embedded count pill.
+fn ui_category_chip_with_count(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    id_salt: impl std::hash::Hash,
+    name: &str,
+    count: usize,
+    selected: bool,
+) -> egui::Response {
+    let label = format!("{name}  ({count})");
+    ui_pill_button(ui, pal, id_salt, &label, selected)
+}
+
+/// Backup & storage health card showing library readiness and WebP cache status.
+fn ui_backup_health_card(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    total_duas: usize,
+    total_imgs: usize,
+    auto_cache_webp: bool,
+) {
+    ui_card_frame(pal).show(ui, |ui| {
+        ui_section_header(
+            ui,
+            pal,
+            "Library Health & Storage",
+            Some("Offline-first local SQLite + WebP asset cache"),
+            Some(if auto_cache_webp { "WebP Active" } else { "Standard" }),
+        );
+        ui.add_space(6.0);
+        ui_diagnostic_kv_row(
+            ui,
+            pal,
+            "Total Duas Indexed",
+            &format!("{total_duas}"),
+            Some(pal.accent),
+        );
+        ui_diagnostic_kv_row(
+            ui,
+            pal,
+            "Cached Media Assets",
+            &format!("{total_imgs}"),
+            None,
+        );
+        ui_diagnostic_kv_row(
+            ui,
+            pal,
+            "WebP Auto-Optimization",
+            if auto_cache_webp { "Enabled" } else { "Disabled" },
+            Some(if auto_cache_webp { pal.accent } else { pal.text_muted }),
+        );
+    });
+}
+
+/// Polished command palette row with hover/selected highlight, title, subtitle, and keycap.
+fn ui_command_palette_row(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    id_salt: impl std::hash::Hash,
+    title: &str,
+    subtitle: Option<&str>,
+    shortcut: Option<&str>,
+    selected: bool,
+) -> egui::Response {
+    let row_height = if subtitle.is_some() { 46.0 } else { 34.0 };
+    let desired = egui::vec2(ui.available_width(), row_height);
+    let (rect, response) = ui.allocate_exact_size(desired, egui::Sense::click());
+    let anim_id = ui.make_persistent_id(&id_salt);
+    let hover_t = ui
+        .ctx()
+        .animate_bool(anim_id.with("cmd_hover"), response.hovered() || selected);
+
+    let bg = lerp_color32(pal.surface, pal.accent_soft, hover_t);
+    ui.painter().rect_filled(rect, Rounding::same(8.0), bg);
+    if selected {
+        ui.painter().rect_stroke(
+            rect,
+            Rounding::same(8.0),
+            Stroke::new(1.0_f32, pal.accent),
+        );
+    }
+
+    let inner = rect.shrink2(egui::vec2(12.0, 6.0));
+    let title_galley = ui.painter().layout_no_wrap(
+        title.to_string(),
+        egui::FontId::proportional(13.5),
+        pal.text,
+    );
+    let title_pos = if subtitle.is_some() {
+        inner.left_top()
+    } else {
+        egui::pos2(inner.left(), inner.center().y - title_galley.size().y * 0.5)
+    };
+    ui.painter().galley(title_pos, title_galley, pal.text);
+
+    if let Some(sub) = subtitle {
+        let sub_galley = ui.painter().layout_no_wrap(
+            sub.to_string(),
+            egui::FontId::proportional(11.5),
+            pal.text_muted,
+        );
+        let sub_pos = egui::pos2(inner.left(), inner.bottom() - sub_galley.size().y);
+        ui.painter().galley(sub_pos, sub_galley, pal.text_muted);
+    }
+
+    if let Some(keys) = shortcut {
+        let key_galley = ui.painter().layout_no_wrap(
+            keys.to_string(),
+            egui::FontId::monospace(11.0),
+            pal.text_muted,
+        );
+        let key_pos = egui::pos2(
+            inner.right() - key_galley.size().x,
+            inner.center().y - key_galley.size().y * 0.5,
+        );
+        ui.painter().galley(key_pos, key_galley, pal.text_muted);
+    }
+
+    response
 }
