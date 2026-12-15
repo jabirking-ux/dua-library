@@ -6,11 +6,11 @@ A fast, offline-first Islamic Dua library built in **pure Rust** (`eframe` / `eg
 
 Every Dua has **three sections**:
 
-| Section | Images | Text |
-|---|---|---|
-| **1. The Dua** | Yes | **No** (Images only) |
-| **2. The Meaning** | Yes | Yes |
-| **3. The Benefits** | Yes | Yes |
+| Section             | Images | Text                 |
+| ------------------- | ------ | -------------------- |
+| **1. The Dua**      | Yes    | **No** (Images only) |
+| **2. The Meaning**  | Yes    | Yes                  |
+| **3. The Benefits** | Yes    | Yes                  |
 
 ## Features
 
@@ -33,6 +33,7 @@ npm run build:fast
 ```
 
 This builds:
+
 - `src-tauri\target\release\dua-library.exe`
 - `installer\target\release\dua-library-setup.exe`
 
