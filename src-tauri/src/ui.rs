@@ -1133,9 +1133,7 @@ impl DuaLibraryApp {
         let mut open_id: Option<String> = None;
         let mut toggle_fav_id: Option<String> = None;
 
-        egui::ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
+        smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
             let avail_w = ui.available_width();
             let cols = if avail_w >= 760.0 { 2 } else { 1 };
             let gap = 14.0;
@@ -1364,9 +1362,7 @@ impl DuaLibraryApp {
         });
 
         ui.add(egui::Separator::default().spacing(12.0));
-        egui::ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
+        smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
             let col_w = ui.available_width().min(760.0);
             ui.vertical_centered(|ui| {
                 ui.allocate_ui_with_layout(
@@ -1498,24 +1494,24 @@ impl DuaLibraryApp {
             ui,
             is_dark,
             crate::glassloom::GlassStrength::Regular,
-            12.0,
-            Margin::same(16.0),
+            14.0,
+            Margin::symmetric(20.0, 18.0),
             |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
-                    let (bar_rect, _) = ui.allocate_exact_size(Vec2::new(3.5, 16.0), egui::Sense::hover());
+                    let (bar_rect, _) = ui.allocate_exact_size(Vec2::new(3.5, 18.0), egui::Sense::hover());
                     ui.painter().rect_filled(bar_rect, Rounding::same(2.0), pal.accent);
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(title).size(13.5).strong().color(pal.accent));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(title).size(14.5).strong().color(pal.accent));
                 });
-                ui.add_space(6.0);
+                ui.add_space(8.0);
                 let div_rect = ui.available_rect_before_wrap();
                 let line_rect = egui::Rect::from_min_size(
                     div_rect.min,
                     Vec2::new(div_rect.width(), 1.0),
                 );
-                ui.painter().rect_filled(line_rect, Rounding::ZERO, pal.border);
-                ui.add_space(10.0);
+                ui.painter().rect_filled(line_rect, Rounding::ZERO, pal.border.linear_multiply(0.6));
+                ui.add_space(12.0);
                 add_contents(ui);
             },
         );
@@ -1590,9 +1586,7 @@ impl DuaLibraryApp {
         });
 
         ui.add(egui::Separator::default().spacing(12.0));
-        egui::ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
+        smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
             ui.label("Title *");
             ui.add(
                 egui::TextEdit::singleline(&mut self.editor.title)
@@ -1850,9 +1844,7 @@ impl DuaLibraryApp {
         );
         ui.add_space(14.0);
 
-        egui::ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
+        smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
             let col_w = ui.available_width().min(680.0);
             ui.vertical_centered(|ui| {
                 ui.allocate_ui_with_layout(
@@ -2513,23 +2505,124 @@ impl DuaLibraryApp {
             |ui| {
                 ui.horizontal(|ui| {
                     if let Some(pid) = prev_id {
-                        if ui.button("← Previous Dua").clicked() {
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new("← Previous Dua").size(13.0).color(pal.text),
+                                )
+                                .rounding(8.0)
+                                .min_size(Vec2::new(130.0, 32.0)),
+                            )
+                            .clicked()
+                        {
                             self.open_reader(&pid);
                         }
                     } else {
-                        ui.add_enabled(false, egui::Button::new("← Previous Dua"));
+                        ui.add_enabled(
+                            false,
+                            egui::Button::new(
+                                RichText::new("← Previous Dua").size(13.0).color(pal.text_muted),
+                            )
+                            .rounding(8.0)
+                            .min_size(Vec2::new(130.0, 32.0)),
+                        );
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if let Some(nid) = next_id {
-                            if ui.button("Next Dua →").clicked() {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("Next Dua →").size(13.0).color(pal.text),
+                                    )
+                                    .rounding(8.0)
+                                    .min_size(Vec2::new(130.0, 32.0)),
+                                )
+                                .clicked()
+                            {
                                 self.open_reader(&nid);
                             }
                         } else {
-                            ui.add_enabled(false, egui::Button::new("Next Dua →"));
+                            ui.add_enabled(
+                                false,
+                                egui::Button::new(
+                                    RichText::new("Next Dua →").size(13.0).color(pal.text_muted),
+                                )
+                                .rounding(8.0)
+                                .min_size(Vec2::new(130.0, 32.0)),
+                            );
                         }
                     });
                 });
             },
         );
     }
+}
+
+#[derive(Clone, Copy, Default)]
+struct SmoothScrollState {
+    target_y: f32,
+    current_y: f32,
+    initialized: bool,
+}
+
+fn smooth_scroll_area(
+    ui: &mut egui::Ui,
+    id_salt: impl std::hash::Hash,
+    add_contents: impl FnOnce(&mut egui::Ui),
+) {
+    let scroll_id = ui.make_persistent_id(&id_salt);
+    let mut state = ui
+        .ctx()
+        .data_mut(|d| d.get_temp::<SmoothScrollState>(scroll_id))
+        .unwrap_or_default();
+
+    let (raw_delta_y, dt, pointer_pos) = ui.input(|i| {
+        (
+            i.raw_scroll_delta.y,
+            i.unstable_dt.clamp(0.001, 0.05),
+            i.pointer.hover_pos(),
+        )
+    });
+
+    let avail_rect = ui.available_rect_before_wrap();
+    let is_hovered = pointer_pos.map_or(false, |p| avail_rect.contains(p));
+
+    let mut scroll_area = egui::ScrollArea::vertical()
+        .id_salt(id_salt)
+        .auto_shrink([false, false]);
+
+    if state.initialized {
+        scroll_area = scroll_area.vertical_scroll_offset(state.current_y);
+    }
+
+    let output = scroll_area.show(ui, add_contents);
+
+    let max_scroll = (output.content_size.y - output.inner_rect.height()).max(0.0);
+
+    if !state.initialized {
+        state.current_y = output.state.offset.y;
+        state.target_y = output.state.offset.y;
+        state.initialized = true;
+    }
+
+    if is_hovered && raw_delta_y.abs() > 0.0 {
+        state.target_y = (state.target_y - raw_delta_y * 1.25).clamp(0.0, max_scroll);
+    } else if (output.state.offset.y - state.current_y).abs() > 1.5 {
+        // Sync if user dragged the scrollbar or used keyboard/scroll_to_me
+        state.target_y = output.state.offset.y.clamp(0.0, max_scroll);
+        state.current_y = state.target_y;
+    } else {
+        state.target_y = state.target_y.clamp(0.0, max_scroll);
+    }
+
+    let diff = state.target_y - state.current_y;
+    if diff.abs() > 0.25 {
+        let factor = 1.0 - (-16.0 * dt).exp();
+        state.current_y += diff * factor;
+        ui.ctx().request_repaint();
+    } else {
+        state.current_y = state.target_y;
+    }
+
+    ui.ctx().data_mut(|d| d.insert_temp(scroll_id, state));
 }
