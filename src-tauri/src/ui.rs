@@ -222,7 +222,9 @@ impl DuaLibraryApp {
             std::thread::spawn(move || {
                 if let Ok(info) = updater::check_for_updates(include_prerelease) {
                     if info.update_available {
-                        let _ = updater::silent_update(include_prerelease);
+                        if updater::silent_update(include_prerelease).is_ok() {
+                            std::process::exit(0);
+                        }
                     }
                 }
             });
@@ -758,6 +760,7 @@ impl eframe::App for DuaLibraryApp {
                     .inner_margin(Margin::symmetric(16.0, 20.0)),
             )
             .show(ctx, |ui| {
+                ui.painter().rect_filled(ui.max_rect(), Rounding::ZERO, solid_rail_bg);
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
                         egui::Frame::none()
@@ -2058,7 +2061,13 @@ impl DuaLibraryApp {
                             Ok(info) if info.update_available => {
                                 if auto_install {
                                     match updater::silent_update(include_prerelease) {
-                                        Ok(msg) => (msg, false),
+                                        Ok(msg) => {
+                                            std::thread::spawn(|| {
+                                                std::thread::sleep(std::time::Duration::from_millis(300));
+                                                std::process::exit(0);
+                                            });
+                                            (msg, false)
+                                        }
                                         Err(e) => (e, true),
                                     }
                                 } else {

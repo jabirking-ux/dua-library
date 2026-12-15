@@ -76,7 +76,7 @@ pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
          if (-not $asset) {{ throw 'No Windows executable asset found in release.' }}; \
          $dest = Join-Path $env:TEMP ('dua-library-update-' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + '.exe'); \
          Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $dest; \
-         Start-Process -FilePath $dest -ArgumentList '--silent' -WindowStyle Hidden -Wait"
+         Start-Process -FilePath $dest -ArgumentList '--silent' -WindowStyle Hidden"
     );
     let output = Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
