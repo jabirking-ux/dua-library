@@ -1,74 +1,42 @@
-# Dua Library
+# ID (Islamic Duas)
 
-A premium, local-first Islamic Dua library built with **React Native, Expo, and TypeScript**.
+A fast, local-first Islamic Dua library built in **100% pure Rust** (`eframe` / `egui`) for **Windows** and **Android (Beta)**.
 
 ## Overview
 
-Dua Library is a personal, offline-first mobile application for organizing, reading, searching, and backing up your personal collection of Duas. Every Dua is structured into **three strict, non-negotiable sections**:
+ID (Islamic Duas) is a personal, offline-first application for organizing, reading, searching, and backing up your personal collection of Duas. Every Dua is structured into **three strict, non-negotiable sections**:
 
-| Section             | Multiple Images | Typed Text              |
-| ------------------- | --------------- | ----------------------- |
-| **1. The Dua**      | Yes             | **NEVER** (Images only) |
-| **2. The Meaning**  | Yes             | Yes                     |
-| **3. The Benefits** | Yes             | Yes                     |
+| Section | Multiple Images | Typed Text |
+|---|---|---|
+| **1. The Dua** | Yes | **NEVER** (Images only) |
+| **2. The Meaning** | Yes | Yes |
+| **3. The Benefits** | Yes | Yes |
 
-## Technology Stack
+## Features
 
-- **Framework**: React Native + Expo (`expo-router`)
-- **Language**: TypeScript (strict mode)
-- **State Management**: Zustand
-- **Database**: Expo SQLite (`expo-sqlite`) with versioned SQL migrations
-- **Image Handling**: `expo-image-picker`, `expo-file-system`, `expo-image-manipulator`, `expo-crypto`
-- **Backup & Restore**: `jszip`, `expo-document-picker`, `expo-sharing`
-- **Artwork**: 100% individually handcrafted standalone SVG files (`react-native-svg`)
-- **Testing & Quality**: Jest, React Native Testing Library, ESLint, Prettier, `tsc --noEmit`
+- **100% Pure Rust Native UI**: Built with `eframe` / `egui` — zero WebView, zero Electron, instant startup.
+- **Strict Three-Section Model**: Enforced across domain models, SQLite schema, UI, and ZIP backup/restore.
+- **Persistent Image Management**: Preserves original uploaded images, generates JPEG thumbnails, computes SHA-256 checksums, supports optional `.webp` app-cache saving, full-resolution zoom/pan viewing, and orphaned file cleanup.
+- **Database-Backed Search**: Fast SQLite (`rusqlite`) search across Dua titles, Meaning text, Benefits text, Categories, and Tags (never searches Dua image contents).
+- **ZIP Backup & Restore + Laptop ↔ Android Sync**: Export your library as a `.zip` from Windows and import/export it back on Android.
+- **Silent Auto-Updates**: Optional background auto-update with pre-release support.
 
-## Windows PowerShell Development
+## Download
+
+- **Windows (`.exe` & Instant Installer)** & **Android (Beta `.apk`)**: [GitHub Releases](https://github.com/jabirking-ux/dua-library/releases)
+- **Website**: [https://jabirking-ux.github.io/dua-library/](https://jabirking-ux.github.io/dua-library/)
+
+## Build from Source (Windows)
 
 ```powershell
 cd D:\lD
-npm install
-npx expo start
+npm run build:fast
 ```
 
-### Run on Android
-
-```powershell
-npx expo run:android
-```
-
-### Quality Checks
-
-```powershell
-npx tsc --noEmit
-npx eslint .
-npm test
-```
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Database Schema](docs/DATABASE.md)
-- [Image Storage](docs/STORAGE.md)
-- [SVG Asset Inventory](docs/SVG_INVENTORY.md)
-- [Development Guide](docs/DEVELOPMENT.md)
-- [Release Guide](docs/RELEASE.md)
-- [Contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
-
-## References
-
-- [rust-glass](https://github.com/MasterKPG/rust-glass) (`rust-glass = "0.4.0"`)
-
-- [Glassloom](https://github.com/cloakyard/glassloom) — Liquid Glass surfaces and controls for native Rust apps (`glassloom/`).
+Outputs:
+- `src-tauri\target\release\dua-library.exe`
+- `installer\target\release\dua-library-setup.exe`
 
 ## License
 
-Licensed under the [GNU General Public License v3.0 (GPL-3.0)](https://www.gnu.org/licenses/gpl-3.0.en.html).
-
-## Laptop ↔ Android ZIP Sync (Beta)
-
-1. On Windows (`dua-library.exe`), open **Backup & Settings** → **Export Library (ZIP)** to save your Duas and images.
-2. Transfer the `.zip` file to your Android device.
-3. On Android (Beta APK), open **Backup & Settings** → **Inspect & Restore (ZIP)** to import your Duas (`Merge` or `Replace`).
-4. To sync back to your laptop, export a `.zip` on Android and restore it on Windows.
+Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
