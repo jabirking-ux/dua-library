@@ -100,15 +100,15 @@ impl Palette {
     fn light() -> Self {
         Self {
             is_dark: false,
-            bg: Color32::from_rgb(0xF2, 0xF5, 0xF4),
-            surface: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 226),
-            surface_alt: Color32::from_rgba_unmultiplied(0xE8, 0xEE, 0xEC, 210),
-            text: Color32::from_rgb(0x14, 0x1A, 0x18),
-            text_muted: Color32::from_rgb(0x5C, 0x69, 0x64),
-            accent: Color32::from_rgb(0x1F, 0x6E, 0x5C),
-            accent_soft: Color32::from_rgba_unmultiplied(0x1F, 0x6E, 0x5C, 26),
+            bg: Color32::from_rgb(0xF4, 0xF6, 0xF5),
+            surface: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 236),
+            surface_alt: Color32::from_rgba_unmultiplied(0xE9, 0xEF, 0xED, 220),
+            text: Color32::from_rgb(0x12, 0x18, 0x16),
+            text_muted: Color32::from_rgb(0x54, 0x62, 0x5D),
+            accent: Color32::from_rgb(0x1A, 0x6B, 0x58),
+            accent_soft: Color32::from_rgba_unmultiplied(0x1A, 0x6B, 0x58, 28),
             accent_text: Color32::WHITE,
-            border: Color32::from_rgba_unmultiplied(0xC2, 0xCE, 0xC9, 170),
+            border: Color32::from_rgba_unmultiplied(0xBE, 0xCB, 0xC6, 175),
             danger: Color32::from_rgb(0xC6, 0x3A, 0x3A),
         }
     }
@@ -116,16 +116,16 @@ impl Palette {
     fn dark() -> Self {
         Self {
             is_dark: true,
-            bg: Color32::from_rgb(0x0B, 0x0F, 0x0E),
-            surface: Color32::from_rgba_unmultiplied(0x16, 0x1E, 0x1C, 218),
-            surface_alt: Color32::from_rgba_unmultiplied(0x20, 0x2A, 0x27, 200),
-            text: Color32::from_rgb(0xF2, 0xF5, 0xF3),
-            text_muted: Color32::from_rgb(0x98, 0xA6, 0xA0),
-            accent: Color32::from_rgb(0x4C, 0xA8, 0x92),
-            accent_soft: Color32::from_rgba_unmultiplied(0x4C, 0xA8, 0x92, 34),
-            accent_text: Color32::from_rgb(0x0B, 0x0F, 0x0E),
-            border: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 28),
-            danger: Color32::from_rgb(0xE0, 0x66, 0x66),
+            bg: Color32::from_rgb(0x0A, 0x0E, 0x0D),
+            surface: Color32::from_rgba_unmultiplied(0x14, 0x1C, 0x1A, 226),
+            surface_alt: Color32::from_rgba_unmultiplied(0x1E, 0x28, 0x25, 210),
+            text: Color32::from_rgb(0xF4, 0xF7, 0xF5),
+            text_muted: Color32::from_rgb(0x96, 0xA6, 0xA0),
+            accent: Color32::from_rgb(0x52, 0xB7, 0x9E),
+            accent_soft: Color32::from_rgba_unmultiplied(0x52, 0xB7, 0x9E, 36),
+            accent_text: Color32::from_rgb(0x0A, 0x0E, 0x0D),
+            border: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 30),
+            danger: Color32::from_rgb(0xE5, 0x6B, 0x6B),
         }
     }
 }
@@ -211,6 +211,7 @@ pub struct DuaLibraryApp {
     backup_preview: Option<(String, BackupPreview)>,
     status_message: Option<(String, bool)>,
     update_rx: Option<Receiver<(String, bool)>>,
+    fonts_loaded: bool,
 }
 
 impl DuaLibraryApp {
@@ -255,6 +256,7 @@ impl DuaLibraryApp {
             backup_preview: None,
             status_message: None,
             update_rx: None,
+            fonts_loaded: false,
         };
         app.refresh_all();
         app
@@ -541,7 +543,34 @@ impl DuaLibraryApp {
         }
     }
 
+    fn install_bundled_fonts(ctx: &egui::Context) {
+        const INTER_ZIP: &[u8] = include_bytes!("../assets/inter.zip");
+        let cursor = std::io::Cursor::new(INTER_ZIP);
+        if let Ok(mut archive) = zip::ZipArchive::new(cursor) {
+            if let Ok(mut file) = archive.by_index(0) {
+                let mut ttf_bytes = Vec::new();
+                if std::io::Read::read_to_end(&mut file, &mut ttf_bytes).is_ok()
+                    && !ttf_bytes.is_empty()
+                {
+                    let mut fonts = egui::FontDefinitions::default();
+                    fonts.font_data.insert(
+                        "inter".to_owned(),
+                        egui::FontData::from_owned(ttf_bytes),
+                    );
+                    if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+                        family.insert(0, "inter".to_owned());
+                    }
+                    ctx.set_fonts(fonts);
+                }
+            }
+        }
+    }
+
     fn apply_theme(&mut self, ctx: &egui::Context) -> Palette {
+        if !self.fonts_loaded {
+            self.fonts_loaded = true;
+            Self::install_bundled_fonts(ctx);
+        }
         let is_dark = match self.theme {
             ThemeMode::Light => false,
             ThemeMode::Dark => true,
@@ -567,6 +596,8 @@ impl DuaLibraryApp {
         visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, pal.text);
         visuals.widgets.hovered.bg_fill = pal.surface_alt;
         visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, pal.accent);
+        visuals.widgets.active.bg_fill = pal.accent_soft;
+        visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, pal.accent);
         visuals.selection.bg_fill = pal.accent;
         visuals.selection.stroke = Stroke::new(1.0_f32, pal.accent_text);
         visuals.widgets.noninteractive.rounding = Rounding::same(10.0);
@@ -575,19 +606,19 @@ impl DuaLibraryApp {
         visuals.widgets.active.rounding = Rounding::same(10.0);
         visuals.window_rounding = Rounding::same(14.0);
         visuals.window_shadow = egui::epaint::Shadow {
-            offset: Vec2::new(0.0, 4.0),
-            blur: 14.0,
+            offset: Vec2::new(0.0, 6.0),
+            blur: 20.0,
             spread: 0.0,
-            color: Color32::from_black_alpha(24),
+            color: Color32::from_black_alpha(32),
         };
         ctx.set_visuals(visuals);
 
         ctx.style_mut(|style| {
-            style.animation_time = 0.24;
-            style.spacing.item_spacing = Vec2::new(10.0, 10.0);
-            style.spacing.button_padding = Vec2::new(16.0, 9.0);
+            style.animation_time = 0.22;
+            style.spacing.item_spacing = Vec2::new(10.0, 11.0);
+            style.spacing.button_padding = Vec2::new(16.0, 9.5);
             style.spacing.text_edit_width = 320.0;
-            style.spacing.scroll.bar_width = 6.0;
+            style.spacing.scroll.bar_width = 7.0;
             style.spacing.scroll.bar_inner_margin = 4.0;
             style.text_styles.insert(
                 egui::TextStyle::Body,
@@ -1580,11 +1611,23 @@ impl DuaLibraryApp {
             ui,
             is_dark,
             crate::glassloom::GlassStrength::Regular,
-            12.0,
-            Margin::same(16.0),
+            14.0,
+            Margin::same(18.0),
             |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(title).size(13.0).strong().color(pal.accent));
+                ui.horizontal(|ui| {
+                    let (bar_rect, _) = ui.allocate_exact_size(Vec2::new(3.5, 16.0), egui::Sense::hover());
+                    ui.painter().rect_filled(bar_rect, Rounding::same(2.0), pal.accent);
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(title).size(13.5).strong().color(pal.accent));
+                });
+                ui.add_space(6.0);
+                let div_rect = ui.available_rect_before_wrap();
+                let line_rect = egui::Rect::from_min_size(
+                    div_rect.min,
+                    Vec2::new(div_rect.width(), 1.0),
+                );
+                ui.painter().rect_filled(line_rect, Rounding::ZERO, pal.border);
                 ui.add_space(10.0);
                 add_contents(ui);
             },
