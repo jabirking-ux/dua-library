@@ -152,7 +152,6 @@ struct DuaEditorState {
 
 struct ImageViewerState {
     uri: String,
-    title: String,
     zoom: f32,
     target_zoom: f32,
     pan: Vec2,
@@ -844,7 +843,8 @@ impl eframe::App for DuaLibraryApp {
                             )
                             .fill(pal.accent)
                             .stroke(Stroke::NONE)
-                            .rounding(Rounding::same(12.0));
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(0.0, 30.0));
                             if ui.add(new_btn).clicked() {
                                 self.editor = DuaEditorState::default();
                                 self.view = ActiveView::Editor(None);
@@ -855,7 +855,8 @@ impl eframe::App for DuaLibraryApp {
                         )
                         .fill(pal.surface_alt)
                         .stroke(Stroke::new(1.0_f32, pal.border))
-                        .rounding(Rounding::same(12.0));
+                        .rounding(Rounding::same(10.0))
+                        .min_size(Vec2::new(0.0, 30.0));
                         if ui.add(refresh_btn).clicked() {
                             self.refresh_all();
                         }
@@ -867,7 +868,8 @@ impl eframe::App for DuaLibraryApp {
                             )
                             .fill(pal.surface_alt)
                             .stroke(Stroke::new(1.0_f32, pal.border))
-                            .rounding(Rounding::same(12.0));
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(0.0, 30.0));
                             if ui.add(jump_btn).clicked() {
                                 self.command_palette_open = true;
                                 self.command_palette_query.clear();
@@ -1285,7 +1287,7 @@ impl DuaLibraryApp {
                                                             .color(pal.text),
                                                     )
                                                     .fill(pal.surface_alt)
-                                                    .stroke(Stroke::NONE)
+                                                    .stroke(Stroke::new(1.0_f32, pal.border))
                                                     .rounding(Rounding::same(10.0))
                                                     .min_size(Vec2::new(64.0, 30.0));
                                                     if ui.add(open_btn).clicked() {
@@ -1367,7 +1369,7 @@ impl DuaLibraryApp {
         ui.horizontal(|ui| {
             let back_btn = egui::Button::new(RichText::new("← Back").size(13.0).color(pal.text))
                 .fill(pal.surface_alt)
-                .stroke(Stroke::NONE)
+                .stroke(Stroke::new(1.0_f32, pal.border))
                 .rounding(Rounding::same(10.0))
                 .min_size(Vec2::new(72.0, 30.0));
             if ui.add(back_btn).clicked() {
@@ -1376,10 +1378,14 @@ impl DuaLibraryApp {
                 return;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button(RichText::new("Delete").color(pal.danger))
-                    .clicked()
-                {
+                let del_btn = egui::Button::new(
+                    RichText::new("Delete").size(13.0).color(pal.danger),
+                )
+                .fill(pal.surface_alt)
+                .stroke(Stroke::new(1.0_f32, pal.border))
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(0.0, 30.0));
+                if ui.add(del_btn).clicked() {
                     if let Err(e) = db::delete_dua(&self.conn, &dua.id) {
                         self.set_status(format!("Delete failed: {e}"), true);
                     } else {
@@ -1402,7 +1408,14 @@ impl DuaLibraryApp {
                 if ui.add(edit_btn).clicked() {
                     self.open_editor_existing(&dua);
                 }
-                if ui.button("Duplicate").clicked() {
+                let dup_btn = egui::Button::new(
+                    RichText::new("Duplicate").size(13.0).color(pal.text),
+                )
+                .fill(pal.surface_alt)
+                .stroke(Stroke::new(1.0_f32, pal.border))
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(0.0, 30.0));
+                if ui.add(dup_btn).clicked() {
                     match db::duplicate_dua(&mut self.conn, &dua.id) {
                         Ok(copy) => {
                             self.refresh_all();
@@ -1417,7 +1430,23 @@ impl DuaLibraryApp {
                 } else {
                     "☆ Favorite"
                 };
-                if ui.button(fav_lbl).clicked() {
+                let fav_btn = egui::Button::new(
+                    RichText::new(fav_lbl)
+                        .size(13.0)
+                        .color(if dua.is_favorite { pal.accent } else { pal.text }),
+                )
+                .fill(if dua.is_favorite {
+                    pal.accent_soft
+                } else {
+                    pal.surface_alt
+                })
+                .stroke(Stroke::new(
+                    1.0_f32,
+                    if dua.is_favorite { pal.accent } else { pal.border },
+                ))
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(0.0, 30.0));
+                if ui.add(fav_btn).clicked() {
                     if let Ok(updated) = db::toggle_favorite(&self.conn, &dua.id) {
                         self.reader_dua = Some(updated);
                         self.refresh_duas();
@@ -1568,10 +1597,9 @@ impl DuaLibraryApp {
         title: &str,
         add_contents: impl FnOnce(&mut egui::Ui),
     ) {
-        let is_dark = ui.visuals().dark_mode;
         crate::glassloom::glass_surface(
             ui,
-            is_dark,
+            pal.is_dark,
             crate::glassloom::GlassStrength::Regular,
             14.0,
             Margin::symmetric(20.0, 18.0),
@@ -1601,10 +1629,10 @@ impl DuaLibraryApp {
         ui: &mut egui::Ui,
         pal: &Palette,
         images: &[DuaImage],
-        title: &str,
+        _title: &str,
     ) {
         ui.horizontal_wrapped(|ui| {
-            for (idx, img) in images.iter().enumerate() {
+            for (_idx, img) in images.iter().enumerate() {
                 let uri = file_uri(img.thumbnail_uri.as_deref().unwrap_or(&img.original_uri));
                 egui::Frame::none()
                     .fill(pal.surface_alt)
@@ -1621,7 +1649,6 @@ impl DuaLibraryApp {
                         if resp.clicked() {
                             self.image_viewer = Some(ImageViewerState {
                                 uri: img.original_uri.clone(),
-                                title: format!("{title} — Image {}", idx + 1),
                                 zoom: 1.0,
                                 target_zoom: 1.0,
                                 pan: Vec2::ZERO,
@@ -1638,7 +1665,7 @@ impl DuaLibraryApp {
             let cancel_btn =
                 egui::Button::new(RichText::new("← Cancel").size(13.0).color(pal.text))
                     .fill(pal.surface_alt)
-                    .stroke(Stroke::NONE)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
                     .rounding(Rounding::same(10.0))
                     .min_size(Vec2::new(82.0, 32.0));
             if ui.add(cancel_btn).clicked() {
@@ -1666,14 +1693,14 @@ impl DuaLibraryApp {
 
         ui.add(egui::Separator::default().spacing(12.0));
         smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
-            ui.label("Title *");
+            ui.label(RichText::new("Title *").size(13.0).strong().color(pal.text));
             ui.add(
                 egui::TextEdit::singleline(&mut self.editor.title)
                     .desired_width(ui.available_width()),
             );
             ui.add_space(8.0);
 
-            ui.label("Notes (optional)");
+            ui.label(RichText::new("Notes (optional)").size(13.0).strong().color(pal.text));
             ui.add(
                 egui::TextEdit::multiline(&mut self.editor.notes)
                     .desired_rows(2)
@@ -1993,7 +2020,11 @@ impl DuaLibraryApp {
                                 .color(if active { pal.accent_text } else { pal.text }),
                         )
                         .fill(if active { pal.accent } else { pal.surface_alt })
-                        .stroke(Stroke::NONE)
+                        .stroke(if active {
+                            Stroke::NONE
+                        } else {
+                            Stroke::new(1.0_f32, pal.border)
+                        })
                         .rounding(Rounding::same(16.0))
                         .min_size(Vec2::new(76.0, 32.0));
                         if ui.add(btn).clicked() {
