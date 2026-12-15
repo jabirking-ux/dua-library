@@ -302,7 +302,7 @@ unsafe extern "system" fn wnd_proc(
             SendMessageW(HWND_STATUS, WM_SETFONT, font as WPARAM, 1);
 
             // Install / Launch Button
-            let install_text = to_wide("Install");
+            let install_text = to_wide("Install & Launch");
             HWND_INSTALL_BTN = CreateWindowExW(
                 0,
                 button_cls.as_ptr(),
