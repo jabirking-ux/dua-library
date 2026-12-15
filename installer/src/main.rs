@@ -11,16 +11,24 @@ use std::process::Command;
 const APP_EXE_BYTES: &[u8] = include_bytes!("../../src-tauri/target/release/dua-library.exe");
 
 pub fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, String> {
-    let _ = Command::new("taskkill")
-        .args(["/F", "/IM", "dua-library.exe"])
-        .output();
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
 
     fs::create_dir_all(install_dir).map_err(|e| format!("Failed to create folder: {e}"))?;
 
     let exe_path = install_dir.join("dua-library.exe");
     {
-        let file =
-            fs::File::create(&exe_path).map_err(|e| format!("Failed to create executable: {e}"))?;
+        let file = match fs::File::create(&exe_path) {
+            Ok(f) => f,
+            Err(_) => {
+                let _ = Command::new("taskkill")
+                    .args(["/F", "/IM", "dua-library.exe"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .output();
+                fs::File::create(&exe_path)
+                    .map_err(|e| format!("Failed to create executable: {e}"))?
+            }
+        };
         let mut writer = BufWriter::with_capacity(512 * 1024, file);
         writer
             .write_all(APP_EXE_BYTES)
