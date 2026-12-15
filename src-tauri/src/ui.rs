@@ -724,7 +724,7 @@ impl eframe::App for DuaLibraryApp {
                             .fill(if active { pal.accent } else { Color32::TRANSPARENT })
                             .stroke(Stroke::NONE)
                             .rounding(Rounding::same(10.0))
-                            .min_size(Vec2::new(cols[idx].available_width(), 32.0));
+                            .min_size(Vec2::new(cols[idx].available_width(), 38.0));
                             if cols[idx].add(btn).clicked() {
                                 self.last_tab = tab;
                                 self.view = ActiveView::Tab(tab);
@@ -990,17 +990,19 @@ impl eframe::App for DuaLibraryApp {
                         if ui.add(refresh_btn).clicked() {
                             self.refresh_all();
                         }
-                        let jump_btn = egui::Button::new(
-                            RichText::new("Quick Jump (Ctrl+K)")
-                                .size(12.5)
-                                .color(pal.text_muted),
-                        )
-                        .fill(pal.surface_alt)
-                        .stroke(Stroke::new(1.0_f32, pal.border))
-                        .rounding(Rounding::same(12.0));
-                        if ui.add(jump_btn).clicked() {
-                            self.command_palette_open = true;
-                            self.command_palette_query.clear();
+                        if !is_mobile {
+                            let jump_btn = egui::Button::new(
+                                RichText::new("Quick Jump (Ctrl+K)")
+                                    .size(12.5)
+                                    .color(pal.text_muted),
+                            )
+                            .fill(pal.surface_alt)
+                            .stroke(Stroke::new(1.0_f32, pal.border))
+                            .rounding(Rounding::same(12.0));
+                            if ui.add(jump_btn).clicked() {
+                                self.command_palette_open = true;
+                                self.command_palette_query.clear();
+                            }
                         }
                     });
                 });
