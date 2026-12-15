@@ -91,7 +91,7 @@ fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, S
     {
         use std::io::Write;
         let file = fs::File::create(&exe_path).map_err(|e| format!("Failed to create executable: {e}"))?;
-        let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
+        let mut writer = std::io::BufWriter::with_capacity(512 * 1024, file);
         writer.write_all(APP_EXE_BYTES).map_err(|e| format!("Failed to write executable: {e}"))?;
         writer.flush().map_err(|e| format!("Failed to flush executable: {e}"))?;
     }
