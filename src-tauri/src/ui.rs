@@ -920,45 +920,86 @@ impl eframe::App for DuaLibraryApp {
                 viewer.target_zoom,
                 0.16,
             );
-            egui::Window::new(&viewer.title)
-                .open(&mut open)
-                .collapsible(false)
-                .resizable(true)
-                .movable(true)
-                .default_size([860.0, 640.0])
+            let screen = ctx.screen_rect();
+            egui::Area::new(egui::Id::new("image_lightbox_backdrop"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(screen.min)
                 .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        if ui.button("Zoom -").clicked() {
-                            viewer.target_zoom = (viewer.target_zoom - 0.25).max(0.25);
-                        }
-                        ui.label(
-                            RichText::new(format!("{:.0}%", viewer.target_zoom * 100.0))
-                                .strong()
-                                .color(pal.accent),
-                        );
-                        if ui.button("Zoom +").clicked() {
-                            viewer.target_zoom = (viewer.target_zoom + 0.25).min(5.0);
-                        }
-                        ui.separator();
-                        for (lbl, z) in [("100%", 1.0), ("150%", 1.5), ("200%", 2.0)] {
-                            if ui.selectable_label((viewer.target_zoom - z).abs() < 0.05, lbl).clicked() {
-                                viewer.target_zoom = z;
-                            }
-                        }
-                        if ui.button("Reset").clicked() {
-                            viewer.target_zoom = 1.0;
-                            viewer.pan = Vec2::ZERO;
-                        }
-                    });
-                    ui.separator();
-                    egui::ScrollArea::both().show(ui, |ui| {
-                        let base = ui.available_width().max(400.0) * viewer.zoom;
-                        ui.add(
-                            egui::Image::new(file_uri(&viewer.uri))
-                                .fit_to_exact_size(Vec2::new(base, base * 0.75))
-                                .rounding(Rounding::same(6.0)),
-                        );
-                    });
+                    let backdrop_resp = ui.allocate_response(screen.size(), egui::Sense::click());
+                    ui.painter().rect_filled(
+                        screen,
+                        Rounding::ZERO,
+                        Color32::from_rgba_unmultiplied(8, 12, 10, 225),
+                    );
+                    if backdrop_resp.clicked() || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+                        open = false;
+                    }
+                });
+
+            egui::Area::new(egui::Id::new("image_lightbox_content"))
+                .order(egui::Order::Foreground)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    // Scroll wheel zoom
+                    let scroll_y = ctx.input(|i| i.raw_scroll_delta.y);
+                    if scroll_y.abs() > 0.0 {
+                        let factor = if scroll_y > 0.0 { 1.12 } else { 0.89 };
+                        viewer.target_zoom = (viewer.target_zoom * factor).clamp(0.25, 5.0);
+                    }
+
+                    let max_w = (screen.width() - 64.0).max(320.0);
+                    let max_h = (screen.height() - 120.0).max(240.0);
+
+                    egui::Frame::none()
+                        .fill(Color32::TRANSPARENT)
+                        .show(ui, |ui| {
+                            egui::ScrollArea::both()
+                                .max_width(max_w)
+                                .max_height(max_h)
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::Image::new(file_uri(&viewer.uri))
+                                            .fit_to_original_size(viewer.zoom)
+                                            .rounding(Rounding::same(8.0)),
+                                    );
+                                });
+
+                            ui.add_space(12.0);
+                            ui.horizontal(|ui| {
+                                egui::Frame::none()
+                                    .fill(Color32::from_rgb(24, 30, 27))
+                                    .stroke(Stroke::new(1.0_f32, pal.border))
+                                    .rounding(Rounding::same(20.0))
+                                    .inner_margin(Margin::symmetric(14.0, 8.0))
+                                    .show(ui, |ui| {
+                                        if ui.button("Zoom -").clicked() {
+                                            viewer.target_zoom = (viewer.target_zoom - 0.25).max(0.25);
+                                        }
+                                        ui.label(
+                                            RichText::new(format!("{:.0}%", viewer.target_zoom * 100.0))
+                                                .strong()
+                                                .color(pal.accent),
+                                        );
+                                        if ui.button("Zoom +").clicked() {
+                                            viewer.target_zoom = (viewer.target_zoom + 0.25).min(5.0);
+                                        }
+                                        ui.separator();
+                                        for (lbl, z) in [("100%", 1.0), ("150%", 1.5), ("200%", 2.0)] {
+                                            if ui.selectable_label((viewer.target_zoom - z).abs() < 0.05, lbl).clicked() {
+                                                viewer.target_zoom = z;
+                                            }
+                                        }
+                                        if ui.button("Reset").clicked() {
+                                            viewer.target_zoom = 1.0;
+                                            viewer.pan = Vec2::ZERO;
+                                        }
+                                        ui.separator();
+                                        if ui.button("Close").clicked() {
+                                            open = false;
+                                        }
+                                    });
+                            });
+                        });
                 });
             if open {
                 self.image_viewer = Some(viewer);
