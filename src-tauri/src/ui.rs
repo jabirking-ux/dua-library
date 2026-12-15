@@ -734,34 +734,14 @@ impl eframe::App for DuaLibraryApp {
                     });
                 });
         } else {
-        let solid_rail_bg = if is_dark_bg {
-            Color32::from_rgb(20, 25, 23)
-        } else {
-            Color32::from_rgb(245, 247, 246)
-        };
-        let header_color = if is_dark_bg {
-            Color32::from_rgb(156, 168, 163)
-        } else {
-            Color32::from_rgb(90, 102, 97)
-        };
-        let inactive_text_color = if is_dark_bg {
-            Color32::WHITE
-        } else {
-            Color32::from_rgb(17, 24, 21)
-        };
-
-        egui::SidePanel::left("nav_rail")
-            .exact_width(228.0)
-            .resizable(false)
-            .frame(
-                egui::Frame::none()
-                    .fill(solid_rail_bg)
-                    .stroke(Stroke::NONE)
-                    .inner_margin(Margin::symmetric(16.0, 20.0)),
-            )
-            .show(ctx, |ui| {
-                ui.painter().rect_filled(ui.max_rect(), Rounding::ZERO, solid_rail_bg);
-                ui.vertical(|ui| {
+            egui::TopBottomPanel::top("top_nav")
+                .frame(
+                    egui::Frame::none()
+                        .fill(rail_bg)
+                        .stroke(Stroke::new(1.0_f32, pal.border))
+                        .inner_margin(Margin::symmetric(20.0, 10.0)),
+                )
+                .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         egui::Frame::none()
                             .fill(pal.accent)
@@ -770,185 +750,63 @@ impl eframe::App for DuaLibraryApp {
                             .show(ui, |ui| {
                                 ui.label(
                                     RichText::new("ID")
-                                        .size(15.0)
+                                        .size(14.0)
                                         .strong()
                                         .color(pal.accent_text),
                                 );
                             });
                         ui.add_space(6.0);
-                        ui.vertical(|ui| {
-                            ui.label(
-                                RichText::new("Islamic Duas")
-                                    .size(14.5)
-                                    .strong()
-                                    .color(pal.text),
-                            );
-                            ui.label(
-                                RichText::new("Personal Library")
-                                    .size(11.0)
-                                    .color(pal.text_muted),
-                            );
-                        });
-                    });
-                    ui.add_space(14.0);
-                    ui.separator();
-                    ui.add_space(14.0);
+                        ui.label(
+                            RichText::new("Islamic Duas")
+                                .size(14.5)
+                                .strong()
+                                .color(pal.text),
+                        );
+                        ui.add_space(16.0);
 
-                    let render_nav_group =
-                        |ui: &mut egui::Ui,
-                         group_label: &str,
-                         items: &[(NavTab, &str)],
-                         last_tab: &mut NavTab,
-                         view: &mut ActiveView,
-                         refresh_needed: &mut bool| {
-                            ui.label(
-                                RichText::new(group_label)
-                                    .size(10.5)
-                                    .strong()
-                                    .color(header_color),
-                            );
-                            ui.add_space(6.0);
-                            let rail_w = ui.available_width();
-                            for &(tab, label) in items {
-                                let selected = match &*view {
-                                    ActiveView::Tab(t) => *t == tab,
-                                    _ => *last_tab == tab,
-                                };
-                                let fill = if selected {
-                                    pal.accent_soft
-                                } else {
-                                    Color32::TRANSPARENT
-                                };
-                                let text_color = if selected {
-                                    pal.accent
-                                } else {
-                                    inactive_text_color
-                                };
-                                let btn = egui::Button::new(
-                                    RichText::new(label)
-                                        .size(13.5)
-                                        .strong()
-                                        .color(text_color),
-                                )
-                                .fill(fill)
-                                .stroke(Stroke::NONE)
-                                .rounding(Rounding::same(12.0))
-                                .min_size(Vec2::new(rail_w, 36.0));
-
-                                let resp = ui.add(btn);
-                                if selected {
-                                    let bar_rect = egui::Rect::from_center_size(
-                                        egui::pos2(resp.rect.left() + 3.0, resp.rect.center().y),
-                                        Vec2::new(3.0, 18.0),
-                                    );
-                                    ui.painter().rect_filled(
-                                        bar_rect,
-                                        Rounding::same(2.0),
-                                        pal.accent,
-                                    );
-                                }
-                                if resp.clicked() {
-                                    *last_tab = tab;
-                                    *view = ActiveView::Tab(tab);
-                                    *refresh_needed = true;
-                                }
-                                ui.add_space(4.0);
-                            }
-                        };
-
-                    let mut refresh_needed = false;
-                    render_nav_group(
-                        ui,
-                        "BROWSE",
-                        &[
+                        let tabs = [
                             (NavTab::Library, "Library"),
                             (NavTab::Search, "Search"),
                             (NavTab::Favorites, "Favorites"),
-                        ],
-                        &mut self.last_tab,
-                        &mut self.view,
-                        &mut refresh_needed,
-                    );
-                    ui.add_space(14.0);
-                    render_nav_group(
-                        ui,
-                        "ORGANIZE",
-                        &[
                             (NavTab::Categories, "Categories & Tags"),
                             (NavTab::Backup, "Backup & Settings"),
-                        ],
-                        &mut self.last_tab,
-                        &mut self.view,
-                        &mut refresh_needed,
-                    );
-                    if refresh_needed {
-                        self.refresh_duas();
-                    }
-                });
+                        ];
+                        for (tab, label) in tabs {
+                            let active = matches!(&self.view, ActiveView::Tab(t) if *t == tab);
+                            let btn = egui::Button::new(
+                                RichText::new(label)
+                                    .size(13.0)
+                                    .strong()
+                                    .color(if active { pal.accent_text } else { pal.text_muted }),
+                            )
+                            .fill(if active { pal.accent } else { Color32::TRANSPARENT })
+                            .stroke(Stroke::NONE)
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(0.0, 32.0));
+                            if ui.add(btn).clicked() {
+                                self.last_tab = tab;
+                                self.view = ActiveView::Tab(tab);
+                                self.refresh_duas();
+                            }
+                        }
 
-                ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
-                    let rail_w = ui.available_width();
-                    let add_btn = egui::Button::new(
-                        RichText::new("+ New Dua")
-                            .size(14.0)
-                            .strong()
-                            .color(pal.accent_text),
-                    )
-                    .fill(pal.accent)
-                    .stroke(Stroke::NONE)
-                    .rounding(Rounding::same(12.0))
-                    .min_size(Vec2::new(rail_w, 38.0));
-                    if ui.add(add_btn).clicked() {
-                        self.open_editor_new();
-                    }
-                    ui.add_space(10.0);
-
-                    // Compact Theme pill (System / Light / Dark)
-                    egui::Frame::none()
-                        .fill(pal.surface_alt)
-                        .stroke(Stroke::new(1.0_f32, pal.border))
-                        .rounding(Rounding::same(12.0))
-                        .inner_margin(Margin::same(4.0))
-                        .show(ui, |ui| {
-                            ui.set_width(rail_w - 8.0);
-                            ui.columns(3, |cols| {
-                                let modes = [
-                                    (ThemeMode::System, "System"),
-                                    (ThemeMode::Light, "Light"),
-                                    (ThemeMode::Dark, "Dark"),
-                                ];
-                                for (idx, (mode, label)) in modes.into_iter().enumerate() {
-                                    let active = self.theme == mode;
-                                    let btn = egui::Button::new(
-                                        RichText::new(label)
-                                            .size(11.5)
-                                            .strong()
-                                            .color(if active {
-                                                pal.accent_text
-                                            } else {
-                                                pal.text_muted
-                                            }),
-                                    )
-                                    .fill(if active {
-                                        pal.accent
-                                    } else {
-                                        Color32::TRANSPARENT
-                                    })
-                                    .stroke(Stroke::NONE)
-                                    .rounding(Rounding::same(8.0))
-                                    .min_size(Vec2::new(cols[idx].available_width(), 26.0));
-                                    if cols[idx].add(btn).clicked() && self.theme != mode {
-                                        self.theme = mode;
-                                        self.save_settings();
-                                        ctx.request_repaint();
-                                    }
-                                }
-                            });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let add_btn = egui::Button::new(
+                                RichText::new("+ New Dua")
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent_text),
+                            )
+                            .fill(pal.accent)
+                            .stroke(Stroke::NONE)
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(0.0, 32.0));
+                            if ui.add(add_btn).clicked() {
+                                self.open_editor_new();
+                            }
                         });
+                    });
                 });
-            });
-
-        // Main content area
         }
 
         let content_margin = if is_mobile {
