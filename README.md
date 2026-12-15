@@ -20,6 +20,12 @@ Every Dua has **three sections**:
 - **ZIP Backup & Phone Sync**: Export a `.zip` backup on Windows and import it on Android (or back again).
 - **Auto-Updates**: Optional silent background updates.
 
+## Screenshots
+
+| Library                                  | Backup & Settings                                   |
+| ---------------------------------------- | --------------------------------------------------- |
+| ![Library](docs/screenshots/library.png) | ![Backup & Settings](docs/screenshots/settings.png) |
+
 ## Download
 
 - **Windows (`.exe` & Installer)** and **Android (Beta `.apk`)**: [GitHub Releases](https://github.com/jabirking-ux/dua-library/releases)
