@@ -734,11 +734,6 @@ impl eframe::App for DuaLibraryApp {
                     });
                 });
         } else {
-            let solid_rail_bg = if is_dark_bg {
-                Color32::from_rgb(20, 25, 23)
-            } else {
-                Color32::from_rgb(245, 247, 246)
-            };
             let inactive_text = if is_dark_bg {
                 Color32::WHITE
             } else {
@@ -749,12 +744,12 @@ impl eframe::App for DuaLibraryApp {
                 .resizable(false)
                 .frame(
                     egui::Frame::none()
-                        .fill(solid_rail_bg)
+                        .fill(pal.bg)
                         .stroke(Stroke::NONE)
                         .inner_margin(Margin::symmetric(14.0, 18.0)),
                 )
                 .show(ctx, |ui| {
-                    ui.painter().rect_filled(ui.max_rect(), Rounding::ZERO, solid_rail_bg);
+                    ui.painter().rect_filled(ui.max_rect(), Rounding::ZERO, pal.bg);
                     ui.horizontal(|ui| {
                         egui::Frame::none()
                             .fill(pal.accent)
