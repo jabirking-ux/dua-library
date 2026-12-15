@@ -963,6 +963,10 @@ impl eframe::App for DuaLibraryApp {
                                 .show(ui, |ui| {
                                     ui.add(
                                         egui::Image::new(file_uri(&viewer.uri))
+                                            .texture_options(
+                                                egui::TextureOptions::LINEAR
+                                                    .with_mipmap_mode(Some(egui::TextureFilter::Linear)),
+                                            )
                                             .fit_to_original_size(viewer.zoom)
                                             .rounding(Rounding::same(8.0)),
                                     );
