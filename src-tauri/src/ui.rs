@@ -1524,7 +1524,7 @@ impl DuaLibraryApp {
                             }
                         });
 
-                        ui.add_space(12.0);
+                        ui.add_space(14.0);
 
                         // Section 2: The Meaning (Images + selectable/readable text simultaneously)
                         Self::render_reader_section_card(ui, pal, "02 · THE MEANING", |ui| {
@@ -1557,7 +1557,7 @@ impl DuaLibraryApp {
                             }
                         });
 
-                        ui.add_space(12.0);
+                        ui.add_space(14.0);
 
                         // Section 3: The Benefits (Images + selectable/readable text simultaneously)
                         Self::render_reader_section_card(ui, pal, "03 · THE BENEFITS", |ui| {
@@ -1591,7 +1591,7 @@ impl DuaLibraryApp {
                         });
 
                         if let Some(r) = &dua.reference {
-                            ui.add_space(12.0);
+                            ui.add_space(14.0);
                             Self::render_reader_section_card(ui, pal, "REFERENCE", |ui| {
                                 if let Some(v) = &r.source {
                                     ui.label(format!("Source: {v}"));
@@ -1624,8 +1624,8 @@ impl DuaLibraryApp {
             ui,
             is_dark,
             crate::glassloom::GlassStrength::Regular,
-            14.0,
-            Margin::same(18.0),
+            12.0,
+            Margin::same(16.0),
             |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
@@ -2456,29 +2456,29 @@ impl DuaLibraryApp {
             pal.is_dark,
             crate::glassloom::GlassStrength::Clear,
             12.0,
-            Margin::symmetric(16.0, 10.0),
+            Margin::same(16.0),
             |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    for (label, val) in [
-                        ("Total Duas", total.to_string()),
-                        ("Favorites", favs.to_string()),
-                        ("Categories", cats.to_string()),
-                        ("Images", imgs.to_string()),
-                    ] {
-                        ui.horizontal(|ui| {
+                let items = [
+                    ("Total Duas", total.to_string()),
+                    ("Favorites", favs.to_string()),
+                    ("Categories", cats.to_string()),
+                    ("Images", imgs.to_string()),
+                ];
+                ui.columns(4, |cols| {
+                    for (idx, (label, val)) in items.iter().enumerate() {
+                        cols[idx].vertical(|ui| {
                             ui.label(
                                 RichText::new(val)
-                                    .size(15.0)
+                                    .size(18.0)
                                     .strong()
                                     .color(pal.accent),
                             );
                             ui.label(
-                                RichText::new(label)
-                                    .size(12.5)
+                                RichText::new(*label)
+                                    .size(12.0)
                                     .color(pal.text_muted),
                             );
                         });
-                        ui.add_space(16.0);
                     }
                 });
             },
