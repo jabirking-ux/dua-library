@@ -44,7 +44,7 @@ impl Default for AppSettings {
         Self {
             theme: ThemeMode::System,
             include_prerelease: false,
-            auto_install_updates: false,
+            auto_install_updates: true,
             auto_cache_webp: false,
         }
     }
