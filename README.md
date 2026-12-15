@@ -2,29 +2,38 @@
 
 A fast, local-first Islamic Dua library built in **100% pure Rust** (`eframe` / `egui`) for **Windows** and **Android (Beta)**.
 
-## Overview
+## Core Architecture
 
-ID (Islamic Duas) is a personal, offline-first application for organizing, reading, searching, and backing up your personal collection of Duas. Every Dua is structured into **three strict, non-negotiable sections**:
+Every Dua is strictly structured into **three non-negotiable content sections**, enforced across the domain models, SQLite schema, UI, and ZIP backup/restore:
 
 | Section | Multiple Images | Typed Text |
 |---|---|---|
-| **1. The Dua** | Yes | **NEVER** (Images only) |
+| **1. The Dua** | Yes | **Never** (Images only) |
 | **2. The Meaning** | Yes | Yes |
 | **3. The Benefits** | Yes | Yes |
 
-## Features
+## Key Features
 
-- **100% Pure Rust Native UI**: Built with `eframe` / `egui` — zero WebView, zero Electron, instant startup.
-- **Strict Three-Section Model**: Enforced across domain models, SQLite schema, UI, and ZIP backup/restore.
-- **Persistent Image Management**: Preserves original uploaded images, generates JPEG thumbnails, computes SHA-256 checksums, supports optional `.webp` app-cache saving, full-resolution zoom/pan viewing, and orphaned file cleanup.
-- **Database-Backed Search**: Fast SQLite (`rusqlite`) search across Dua titles, Meaning text, Benefits text, Categories, and Tags (never searches Dua image contents).
-- **ZIP Backup & Restore + Laptop ↔ Android Sync**: Export your library as a `.zip` from Windows and import/export it back on Android.
+- **100% Pure Rust Native UI**: GPU-rendered `eframe` / `egui` — zero WebView, zero Electron, instant startup.
+- **Persistent Image Storage**: Preserves original images, generates JPEG thumbnails, verifies SHA-256 checksums, supports optional `.webp` app-cache saving, full-resolution zoom/pan viewing, and orphaned file cleanup.
+- **Indexed SQLite Search**: Fast `rusqlite` search across titles, Meaning text, Benefits text, categories, and tags (never searches Dua image contents).
+- **ZIP Backup & Laptop ↔ Android Sync**: Export your library as a `.zip` from Windows and import/export it back on Android.
 - **Silent Auto-Updates**: Optional background auto-update with pre-release support.
 
 ## Download
 
 - **Windows (`.exe` & Instant Installer)** & **Android (Beta `.apk`)**: [GitHub Releases](https://github.com/jabirking-ux/dua-library/releases)
 - **Website**: [https://jabirking-ux.github.io/dua-library/](https://jabirking-ux.github.io/dua-library/)
+
+## Project Structure
+
+```text
+├── src-tauri/src/        # Pure Rust app (lib.rs, main.rs, ui.rs, db.rs, storage.rs, backup.rs, updater.rs)
+├── installer/src/        # Pure Rust NSIS-style instant Windows installer
+├── website/              # GitHub Pages showcase site
+├── assets/branding/      # App logo
+└── .github/workflows/    # CI, unified Windows + Android Release, and Pages workflows
+```
 
 ## Build from Source (Windows)
 
