@@ -924,8 +924,8 @@ impl eframe::App for DuaLibraryApp {
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(true)
+                .movable(true)
                 .default_size([860.0, 640.0])
-                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         if ui.button("Zoom -").clicked() {
