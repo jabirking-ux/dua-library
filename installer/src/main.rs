@@ -363,11 +363,8 @@ unsafe extern "system" fn wnd_proc(
                         SendMessageW(HWND_DESKTOP_CHK, BM_GETCHECK, 0, 0) == BST_CHECKED as isize;
                     match install_app(&PathBuf::from(dir_str), create_desktop) {
                         Ok(exe_path) => {
-                            INSTALLED_EXE = Some(exe_path);
-                            let done_msg = to_wide("Installation complete! Ready to launch.");
-                            SetWindowTextW(HWND_STATUS, done_msg.as_ptr());
-                            let launch_msg = to_wide("Launch");
-                            SetWindowTextW(HWND_INSTALL_BTN, launch_msg.as_ptr());
+                            let _ = Command::new(&exe_path).spawn();
+                            PostQuitMessage(0);
                         }
                         Err(err) => {
                             let err_w = to_wide(&err);
