@@ -734,14 +734,27 @@ impl eframe::App for DuaLibraryApp {
                     });
                 });
         } else {
-            egui::TopBottomPanel::top("top_nav")
+            let solid_rail_bg = if is_dark_bg {
+                Color32::from_rgb(20, 25, 23)
+            } else {
+                Color32::from_rgb(245, 247, 246)
+            };
+            let inactive_text = if is_dark_bg {
+                Color32::WHITE
+            } else {
+                Color32::from_rgb(17, 24, 21)
+            };
+            egui::SidePanel::left("nav_rail")
+                .exact_width(220.0)
+                .resizable(false)
                 .frame(
                     egui::Frame::none()
-                        .fill(rail_bg)
-                        .stroke(Stroke::new(1.0_f32, pal.border))
-                        .inner_margin(Margin::symmetric(20.0, 10.0)),
+                        .fill(solid_rail_bg)
+                        .stroke(Stroke::NONE)
+                        .inner_margin(Margin::symmetric(14.0, 18.0)),
                 )
                 .show(ctx, |ui| {
+                    ui.painter().rect_filled(ui.max_rect(), Rounding::ZERO, solid_rail_bg);
                     ui.horizontal(|ui| {
                         egui::Frame::none()
                             .fill(pal.accent)
@@ -762,50 +775,53 @@ impl eframe::App for DuaLibraryApp {
                                 .strong()
                                 .color(pal.text),
                         );
-                        ui.add_space(16.0);
-
-                        let tabs = [
-                            (NavTab::Library, "Library"),
-                            (NavTab::Search, "Search"),
-                            (NavTab::Favorites, "Favorites"),
-                            (NavTab::Categories, "Categories & Tags"),
-                            (NavTab::Backup, "Backup & Settings"),
-                        ];
-                        for (tab, label) in tabs {
-                            let active = matches!(&self.view, ActiveView::Tab(t) if *t == tab);
-                            let btn = egui::Button::new(
-                                RichText::new(label)
-                                    .size(13.0)
-                                    .strong()
-                                    .color(if active { pal.accent_text } else { pal.text_muted }),
-                            )
-                            .fill(if active { pal.accent } else { Color32::TRANSPARENT })
-                            .stroke(Stroke::NONE)
-                            .rounding(Rounding::same(10.0))
-                            .min_size(Vec2::new(0.0, 32.0));
-                            if ui.add(btn).clicked() {
-                                self.last_tab = tab;
-                                self.view = ActiveView::Tab(tab);
-                                self.refresh_duas();
-                            }
-                        }
-
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let add_btn = egui::Button::new(
-                                RichText::new("+ New Dua")
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent_text),
-                            )
-                            .fill(pal.accent)
-                            .stroke(Stroke::NONE)
-                            .rounding(Rounding::same(10.0))
-                            .min_size(Vec2::new(0.0, 32.0));
-                            if ui.add(add_btn).clicked() {
-                                self.open_editor_new();
-                            }
-                        });
                     });
+                    ui.add_space(14.0);
+                    ui.separator();
+                    ui.add_space(10.0);
+
+                    let rail_w = ui.available_width();
+                    let tabs = [
+                        (NavTab::Library, "Library"),
+                        (NavTab::Search, "Search"),
+                        (NavTab::Favorites, "Favorites"),
+                        (NavTab::Categories, "Categories & Tags"),
+                        (NavTab::Backup, "Backup & Settings"),
+                    ];
+                    for (tab, label) in tabs {
+                        let active = matches!(&self.view, ActiveView::Tab(t) if *t == tab);
+                        let btn = egui::Button::new(
+                            RichText::new(label)
+                                .size(13.5)
+                                .strong()
+                                .color(if active { pal.accent_text } else { inactive_text }),
+                        )
+                        .fill(if active { pal.accent } else { Color32::TRANSPARENT })
+                        .stroke(Stroke::NONE)
+                        .rounding(Rounding::same(10.0))
+                        .min_size(Vec2::new(rail_w, 36.0));
+                        if ui.add(btn).clicked() {
+                            self.last_tab = tab;
+                            self.view = ActiveView::Tab(tab);
+                            self.refresh_duas();
+                        }
+                        ui.add_space(4.0);
+                    }
+
+                    ui.add_space(12.0);
+                    let add_btn = egui::Button::new(
+                        RichText::new("+ New Dua")
+                            .size(13.5)
+                            .strong()
+                            .color(pal.accent_text),
+                    )
+                    .fill(pal.accent)
+                    .stroke(Stroke::NONE)
+                    .rounding(Rounding::same(10.0))
+                    .min_size(Vec2::new(rail_w, 38.0));
+                    if ui.add(add_btn).clicked() {
+                        self.open_editor_new();
+                    }
                 });
         }
 
