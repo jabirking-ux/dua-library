@@ -942,13 +942,31 @@ impl eframe::App for DuaLibraryApp {
                 .order(egui::Order::Foreground)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    // Mouse wheel & pinch zoom
-                    let (scroll_y, pinch_zoom) = ctx.input(|i| (i.raw_scroll_delta.y, i.zoom_delta()));
+                    // Mouse wheel, pinch, and keyboard zoom (+/-/0)
+                    let (scroll_y, pinch_zoom, zoom_in, zoom_out, zoom_reset) = ctx.input(|i| {
+                        (
+                            i.raw_scroll_delta.y,
+                            i.zoom_delta(),
+                            i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals),
+                            i.key_pressed(egui::Key::Minus),
+                            i.key_pressed(egui::Key::Num0),
+                        )
+                    });
                     if (pinch_zoom - 1.0).abs() > 0.001 {
                         viewer.target_zoom = (viewer.target_zoom * pinch_zoom).clamp(0.25, 5.0);
                     } else if scroll_y.abs() > 0.0 {
                         let factor = (1.0 + scroll_y * 0.0025).clamp(0.75, 1.35);
                         viewer.target_zoom = (viewer.target_zoom * factor).clamp(0.25, 5.0);
+                    }
+                    if zoom_in {
+                        viewer.target_zoom = (viewer.target_zoom + 0.25).min(5.0);
+                    }
+                    if zoom_out {
+                        viewer.target_zoom = (viewer.target_zoom - 0.25).max(0.25);
+                    }
+                    if zoom_reset {
+                        viewer.target_zoom = 1.0;
+                        viewer.pan = Vec2::ZERO;
                     }
 
                     let max_w = (screen.width() - 64.0).max(320.0);
@@ -961,15 +979,26 @@ impl eframe::App for DuaLibraryApp {
                                 .max_width(max_w)
                                 .max_height(max_h)
                                 .show(ui, |ui| {
-                                    ui.add(
-                                        egui::Image::new(file_uri(&viewer.uri))
-                                            .texture_options(
-                                                egui::TextureOptions::LINEAR
-                                                    .with_mipmap_mode(Some(egui::TextureFilter::Linear)),
-                                            )
-                                            .fit_to_original_size(viewer.zoom)
-                                            .rounding(Rounding::same(8.0)),
-                                    );
+                                    let img_resp = ui
+                                        .add(
+                                            egui::Image::new(file_uri(&viewer.uri))
+                                                .texture_options(
+                                                    egui::TextureOptions::LINEAR
+                                                        .with_mipmap_mode(Some(egui::TextureFilter::Linear)),
+                                                )
+                                                .fit_to_original_size(viewer.zoom)
+                                                .rounding(Rounding::same(8.0))
+                                                .sense(egui::Sense::click()),
+                                        )
+                                        .on_hover_text("Double-click to toggle 100% / 200% zoom");
+                                    if img_resp.double_clicked() {
+                                        if (viewer.target_zoom - 1.0).abs() < 0.05 {
+                                            viewer.target_zoom = 2.0;
+                                        } else {
+                                            viewer.target_zoom = 1.0;
+                                            viewer.pan = Vec2::ZERO;
+                                        }
+                                    }
                                 });
 
                             ui.add_space(12.0);
@@ -980,7 +1009,7 @@ impl eframe::App for DuaLibraryApp {
                                     .rounding(Rounding::same(20.0))
                                     .inner_margin(Margin::symmetric(14.0, 8.0))
                                     .show(ui, |ui| {
-                                        if ui.button("Zoom -").clicked() {
+                                        if ui.button("Zoom -").on_hover_text("Zoom out (-)").clicked() {
                                             viewer.target_zoom = (viewer.target_zoom - 0.25).max(0.25);
                                         }
                                         ui.label(
@@ -988,7 +1017,7 @@ impl eframe::App for DuaLibraryApp {
                                                 .strong()
                                                 .color(pal.accent),
                                         );
-                                        if ui.button("Zoom +").clicked() {
+                                        if ui.button("Zoom +").on_hover_text("Zoom in (+)").clicked() {
                                             viewer.target_zoom = (viewer.target_zoom + 0.25).min(5.0);
                                         }
                                         ui.separator();
@@ -997,12 +1026,12 @@ impl eframe::App for DuaLibraryApp {
                                                 viewer.target_zoom = z;
                                             }
                                         }
-                                        if ui.button("Reset").clicked() {
+                                        if ui.button("Reset").on_hover_text("Reset zoom (0)").clicked() {
                                             viewer.target_zoom = 1.0;
                                             viewer.pan = Vec2::ZERO;
                                         }
                                         ui.separator();
-                                        if ui.button("Close").clicked() {
+                                        if ui.button("Close").on_hover_text("Close (Esc)").clicked() {
                                             open = false;
                                         }
                                     });
