@@ -921,7 +921,7 @@ impl eframe::App for DuaLibraryApp {
                 });
 
             egui::Area::new(egui::Id::new("image_lightbox_content"))
-                .order(egui::Order::Foreground)
+                .order(egui::Order::Tooltip)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     // Mouse wheel, pinch, and keyboard zoom (+/-/0)
