@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 const APP_EXE_BYTES: &[u8] = include_bytes!("../../src-tauri/target/release/dua-library.exe");
+const APP_ICON_BYTES: &[u8] = include_bytes!("../../src-tauri/icons/icon.ico");
 
 pub fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBuf, String> {
     use std::os::windows::process::CommandExt;
@@ -38,11 +39,15 @@ pub fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBu
             .map_err(|e| format!("Failed to flush executable: {e}"))?;
     }
 
+    let icon_path = install_dir.join("icon.ico");
+    let _ = fs::write(&icon_path, APP_ICON_BYTES);
+
     let exe_str = exe_path.to_string_lossy().replace('\'', "''");
+    let icon_str = icon_path.to_string_lossy().replace('\'', "''");
     let desktop_cmd = if create_desktop {
         format!(
-            "$s2 = $ws.CreateShortcut(\"$env:USERPROFILE\\Desktop\\Islamic Duas.lnk\"); \
-             $s2.TargetPath = '{exe_str}'; $s2.IconLocation = '{exe_str},0'; $s2.Save();"
+            "$s2 = $ws.CreateShortcut(\"$env:USERPROFILE\\Desktop\\ID (Islamic Duas).lnk\"); \
+             $s2.TargetPath = '{exe_str}'; $s2.IconLocation = '{icon_str}'; $s2.Save();"
         )
     } else {
         String::new()
@@ -50,8 +55,8 @@ pub fn install_app(install_dir: &PathBuf, create_desktop: bool) -> Result<PathBu
 
     let ps_script = format!(
         "$ws = New-Object -ComObject WScript.Shell; \
-         $s1 = $ws.CreateShortcut(\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\Islamic Duas.lnk\"); \
-         $s1.TargetPath = '{exe_str}'; $s1.IconLocation = '{exe_str},0'; $s1.Save(); \
+         $s1 = $ws.CreateShortcut(\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\ID (Islamic Duas).lnk\"); \
+         $s1.TargetPath = '{exe_str}'; $s1.IconLocation = '{icon_str}'; $s1.Save(); \
          {desktop_cmd}"
     );
     let _ = Command::new("powershell")
