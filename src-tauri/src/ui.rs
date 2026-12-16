@@ -881,6 +881,22 @@ impl eframe::App for DuaLibraryApp {
                 });
                 ui.add_space(8.0);
                 if let Some((msg, is_err)) = self.status_message.clone() {
+                    let timer_id = egui::Id::new("status_msg_timer");
+                    let now = std::time::Instant::now();
+                    let expired = ctx.data_mut(|d| {
+                        let entry = d.get_temp_mut_or_insert_with(timer_id, || (msg.clone(), now));
+                        if entry.0 != msg {
+                            *entry = (msg.clone(), now);
+                        }
+                        now.duration_since(entry.1).as_secs_f32() >= 3.5
+                    });
+                    if expired && !is_err {
+                        self.status_message = None;
+                        ctx.data_mut(|d| d.remove::<(String, std::time::Instant)>(timer_id));
+                    } else {
+                        if !is_err {
+                            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+                        }
                     let bg = if is_err { pal.danger } else { pal.accent };
                     egui::Frame::none()
                         .fill(bg)
@@ -897,12 +913,14 @@ impl eframe::App for DuaLibraryApp {
                                             .clicked()
                                         {
                                             self.status_message = None;
+                                            ctx.data_mut(|d| d.remove::<(String, std::time::Instant)>(timer_id));
                                         }
                                     },
                                 );
                             });
                         });
                     ui.add_space(10.0);
+                    }
                 }
 
                 match self.view.clone() {
