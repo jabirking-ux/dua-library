@@ -379,25 +379,9 @@ impl DuaLibraryApp {
             .pick_files();
         #[cfg(target_os = "android")]
         let picked_paths: Option<Vec<PathBuf>> = {
-            let import_dir = self.data_dir.join("import_images");
-            let _ = std::fs::create_dir_all(&import_dir);
-            let mut found = Vec::new();
-            if let Ok(entries) = std::fs::read_dir(&import_dir) {
-                for entry in entries.flatten() {
-                    let p = entry.path();
-                    if p.is_file() {
-                        let ext = p
-                            .extension()
-                            .and_then(|e| e.to_str())
-                            .map(|e| e.to_lowercase())
-                            .unwrap_or_default();
-                        if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp") {
-                            found.push(p);
-                        }
-                    }
-                }
-            }
-            if found.is_empty() {
+            let found = crate::ui_android::pick_import_images(&self.data_dir);
+            if found.is_none() {
+                let import_dir = self.data_dir.join("import_images");
                 self.set_status(
                     format!(
                         "No images found in {}. Place .png/.jpg/.jpeg/.webp files there to import.",
@@ -405,10 +389,8 @@ impl DuaLibraryApp {
                     ),
                     true,
                 );
-                None
-            } else {
-                Some(found)
             }
+            found
         };
 
         if let Some(paths) = picked_paths
@@ -2000,7 +1982,7 @@ impl DuaLibraryApp {
         ui.add_space(12.0);
 
         ui.label(RichText::new("Categories").size(16.0).strong().color(pal.accent));
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.text_edit_singleline(&mut self.new_category_name);
             if ui.button("Add Category").clicked() && !self.new_category_name.trim().is_empty() {
                 match db::create_category(&self.conn, self.new_category_name.trim()) {
@@ -2015,7 +1997,7 @@ impl DuaLibraryApp {
         ui.add_space(6.0);
         let cats = self.categories.clone();
         for cat in cats {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if self.renaming_category_id.as_deref() == Some(&cat.id) {
                     ui.text_edit_singleline(&mut self.renaming_category_name);
                     if ui.small_button("Save").clicked() {
