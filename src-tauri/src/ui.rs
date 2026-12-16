@@ -549,6 +549,19 @@ impl DuaLibraryApp {
                     );
                     if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
                         family.insert(0, "inter".to_owned());
+                        for (name, path) in [
+                            ("win_tahoma", r"C:\Windows\Fonts\tahoma.ttf"),
+                            ("win_arial", r"C:\Windows\Fonts\arial.ttf"),
+                            ("win_segoeui", r"C:\Windows\Fonts\segoeui.ttf"),
+                        ] {
+                            if let Ok(bytes) = std::fs::read(path) {
+                                fonts.font_data.insert(
+                                    name.to_owned(),
+                                    egui::FontData::from_owned(bytes),
+                                );
+                                family.push(name.to_owned());
+                            }
+                        }
                     }
                     ctx.set_fonts(fonts);
                 }
@@ -1645,7 +1658,7 @@ impl DuaLibraryApp {
         }
 
         ui.add(egui::Separator::default().spacing(12.0));
-        ui_reading_progress_bar(ui, pal, current_idx, self.duas.len(), filled_sections);
+        let _ = (current_idx, filled_sections);
         ui.add_space(10.0);
         smooth_scroll_area(ui, ("smooth_scroll", line!()), |ui| {
             let col_w = ui.available_width().min(760.0);
