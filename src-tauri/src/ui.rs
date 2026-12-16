@@ -210,24 +210,29 @@ pub struct DuaLibraryApp {
     backup_preview: Option<(String, BackupPreview)>,
     status_message: Option<(String, bool)>,
     update_rx: Option<Receiver<(String, bool)>>,
+    startup_update_rx: Option<Receiver<updater::UpdateCheckResult>>,
+    startup_update_prompt: Option<updater::UpdateCheckResult>,
     fonts_loaded: bool,
 }
 
 impl DuaLibraryApp {
     pub fn new(conn: Connection, data_dir: PathBuf) -> Self {
         let settings = Self::load_settings(&data_dir);
-        if settings.auto_install_updates {
+        #[cfg(not(target_os = "android"))]
+        let startup_update_rx = {
+            let (tx, rx) = std::sync::mpsc::channel();
             let include_prerelease = settings.include_prerelease;
             std::thread::spawn(move || {
                 if let Ok(info) = updater::check_for_updates(include_prerelease) {
                     if info.update_available {
-                        if updater::silent_update(include_prerelease).is_ok() {
-                            std::process::exit(0);
-                        }
+                        let _ = tx.send(info);
                     }
                 }
             });
-        }
+            Some(rx)
+        };
+        #[cfg(target_os = "android")]
+        let startup_update_rx = None;
         let mut app = Self {
             conn,
             data_dir,
@@ -257,6 +262,8 @@ impl DuaLibraryApp {
             backup_preview: None,
             status_message: None,
             update_rx: None,
+            startup_update_rx,
+            startup_update_prompt: None,
             fonts_loaded: false,
         };
         app.refresh_all();
@@ -1028,6 +1035,71 @@ impl eframe::App for DuaLibraryApp {
         // Command Palette Modal (Ctrl+K)
         if self.command_palette_open {
             self.render_command_palette(ctx, &pal);
+        }
+
+        // Startup Update Prompt (desktop only)
+        #[cfg(not(target_os = "android"))]
+        {
+            if let Some(rx) = &self.startup_update_rx {
+                if let Ok(info) = rx.try_recv() {
+                    self.startup_update_prompt = Some(info);
+                    self.startup_update_rx = None;
+                }
+            }
+            if let Some(info) = self.startup_update_prompt.clone() {
+                let mut open = true;
+                egui::Window::new("Update Available")
+                    .open(&mut open)
+                    .collapsible(false)
+                    .resizable(false)
+                    .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                    .show(ctx, |ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "A new version ({}) is available (current: v{}).",
+                                info.latest_version, info.current_version
+                            ))
+                            .size(14.0)
+                            .color(pal.text),
+                        );
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            let update_btn = egui::Button::new(
+                                RichText::new("Update Now")
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent_text),
+                            )
+                            .fill(pal.accent)
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(110.0, 32.0));
+                            if ui.add(update_btn).clicked() {
+                                let include_prerelease = self.include_prerelease;
+                                self.startup_update_prompt = None;
+                                self.status_message =
+                                    Some(("Downloading and installing update...".to_string(), false));
+                                std::thread::spawn(move || {
+                                    if updater::silent_update(include_prerelease).is_ok() {
+                                        std::process::exit(0);
+                                    }
+                                });
+                            }
+                            let later_btn = egui::Button::new(
+                                RichText::new("Later").size(13.0).color(pal.text_muted),
+                            )
+                            .fill(pal.surface_alt)
+                            .stroke(Stroke::new(1.0_f32, pal.border))
+                            .rounding(Rounding::same(10.0))
+                            .min_size(Vec2::new(80.0, 32.0));
+                            if ui.add(later_btn).clicked() {
+                                self.startup_update_prompt = None;
+                            }
+                        });
+                    });
+                if !open {
+                    self.startup_update_prompt = None;
+                }
+            }
         }
     }
 }
