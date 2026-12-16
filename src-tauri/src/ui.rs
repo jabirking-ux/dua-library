@@ -986,7 +986,7 @@ impl eframe::App for DuaLibraryApp {
                                                     egui::TextureOptions::LINEAR
                                                         .with_mipmap_mode(Some(egui::TextureFilter::Linear)),
                                                 )
-                                                .fit_to_original_size(viewer.zoom)
+                                                .fit_to_original_size(viewer.zoom / ctx.pixels_per_point())
                                                 .rounding(Rounding::same(8.0))
                                                 .sense(egui::Sense::click()),
                                         )
