@@ -1,3 +1,4 @@
+#[cfg(target_os = "windows")]
 use std::process::Command;
 
 #[derive(Debug, Clone)]
@@ -24,6 +25,7 @@ fn parse_semver(v: &str) -> (u64, u64, u64) {
     )
 }
 
+#[cfg(target_os = "windows")]
 pub fn check_for_updates(include_prerelease: bool) -> Result<UpdateCheckResult, String> {
     let current_version = env!("CARGO_PKG_VERSION").to_string();
     let ps_cmd = if include_prerelease {
@@ -59,10 +61,17 @@ pub fn check_for_updates(include_prerelease: bool) -> Result<UpdateCheckResult, 
     })
 }
 
+#[cfg(not(target_os = "windows"))]
+pub use crate::updater_android::{check_for_updates, open_release_page, silent_update};
+
+#[cfg(target_os = "windows")]
 pub fn open_release_page(url: &str) {
     let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
 }
 
+
+
+#[cfg(target_os = "windows")]
 pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
     let api_url = if include_prerelease {
         "https://api.github.com/repos/jabirking-ux/dua-library/releases?per_page=10"
@@ -93,3 +102,5 @@ pub fn silent_update(include_prerelease: bool) -> Result<String, String> {
     }
     Ok("Update downloaded and installing silently in the background.".to_string())
 }
+
+

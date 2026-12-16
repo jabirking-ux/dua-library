@@ -4,7 +4,9 @@ mod glassloom;
 mod models;
 mod storage;
 mod ui;
+mod ui_android;
 mod updater;
+mod updater_android;
 
 use directories::ProjectDirs;
 use rusqlite::Connection;

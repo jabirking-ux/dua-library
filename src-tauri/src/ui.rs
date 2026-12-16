@@ -1052,45 +1052,74 @@ impl eframe::App for DuaLibraryApp {
 
 impl DuaLibraryApp {
     fn render_library(&mut self, ui: &mut egui::Ui, pal: &Palette, favorites_only: bool) {
-        ui.horizontal(|ui| {
-            ui.heading(
-                RichText::new(if favorites_only { "Favorites" } else { "Library" })
-                    .size(24.0)
-                    .strong()
-                    .color(pal.text),
-            );
-            ui.add_space(6.0);
-            egui::Frame::none()
-                .fill(pal.accent_soft)
-                .rounding(Rounding::same(10.0))
-                .inner_margin(Margin::symmetric(9.0, 3.0))
-                .show(ui, |ui| {
-                    ui.label(
-                        RichText::new(format!("{} duas", self.duas.len()))
-                            .size(12.0)
-                            .strong()
-                            .color(pal.accent),
-                    );
-                });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                egui::ComboBox::from_id_salt("sort_combo")
-                    .selected_text(self.sort_order.label())
-                    .show_ui(ui, |ui| {
-                        for order in [
-                            SortOrder::RecentlyUpdated,
-                            SortOrder::RecentlyAdded,
-                            SortOrder::Alphabetical,
-                        ] {
-                            if ui
-                                .selectable_value(&mut self.sort_order, order, order.label())
-                                .clicked()
-                            {
-                                self.refresh_duas();
-                            }
+        let narrow = ui.available_width() < 420.0;
+        let render_sort_combo = |ui: &mut egui::Ui, app: &mut DuaLibraryApp| {
+            egui::ComboBox::from_id_salt("sort_combo")
+                .selected_text(app.sort_order.label())
+                .show_ui(ui, |ui| {
+                    for order in [
+                        SortOrder::RecentlyUpdated,
+                        SortOrder::RecentlyAdded,
+                        SortOrder::Alphabetical,
+                    ] {
+                        if ui
+                            .selectable_value(&mut app.sort_order, order, order.label())
+                            .clicked()
+                        {
+                            app.refresh_duas();
                         }
+                    }
+                });
+        };
+        if narrow {
+            ui.horizontal_wrapped(|ui| {
+                ui.heading(
+                    RichText::new(if favorites_only { "Favorites" } else { "Library" })
+                        .size(24.0)
+                        .strong()
+                        .color(pal.text),
+                );
+                ui.add_space(6.0);
+                egui::Frame::none()
+                    .fill(pal.accent_soft)
+                    .rounding(Rounding::same(10.0))
+                    .inner_margin(Margin::symmetric(9.0, 3.0))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new(format!("{} duas", self.duas.len()))
+                                .size(12.0)
+                                .strong()
+                                .color(pal.accent),
+                        );
                     });
+                render_sort_combo(ui, self);
             });
-        });
+        } else {
+            ui.horizontal(|ui| {
+                ui.heading(
+                    RichText::new(if favorites_only { "Favorites" } else { "Library" })
+                        .size(24.0)
+                        .strong()
+                        .color(pal.text),
+                );
+                ui.add_space(6.0);
+                egui::Frame::none()
+                    .fill(pal.accent_soft)
+                    .rounding(Rounding::same(10.0))
+                    .inner_margin(Margin::symmetric(9.0, 3.0))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new(format!("{} duas", self.duas.len()))
+                                .size(12.0)
+                                .strong()
+                                .color(pal.accent),
+                        );
+                    });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    render_sort_combo(ui, self);
+                });
+            });
+        }
 
         if !favorites_only {
             ui.add_space(10.0);
@@ -1401,8 +1430,66 @@ impl DuaLibraryApp {
         .filter(|&b| b)
         .count();
 
-        ui.horizontal(|ui| {
-            let back_btn = egui::Button::new(RichText::new("← Back").size(13.0).color(pal.text))
+        if ui.available_width() < 460.0 {
+            ui.horizontal_wrapped(|ui| {
+                let back_btn = egui::Button::new(RichText::new("← Back").size(13.0).color(pal.text))
+                    .fill(pal.surface_alt)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .rounding(Rounding::same(10.0))
+                    .min_size(Vec2::new(68.0, 30.0));
+                if ui.add(back_btn).clicked() {
+                    self.view = ActiveView::Tab(self.last_tab);
+                    self.refresh_duas();
+                    return;
+                }
+                let edit_btn = egui::Button::new(
+                    RichText::new("Edit")
+                        .size(13.0)
+                        .strong()
+                        .color(pal.accent_text),
+                )
+                .fill(pal.accent)
+                .stroke(Stroke::NONE)
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(60.0, 30.0));
+                if ui.add(edit_btn).clicked() {
+                    self.open_editor_existing(&dua);
+                }
+                let dup_btn = egui::Button::new(
+                    RichText::new("Duplicate").size(13.0).color(pal.text),
+                )
+                .fill(pal.surface_alt)
+                .stroke(Stroke::new(1.0_f32, pal.border))
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(0.0, 30.0));
+                if ui.add(dup_btn).clicked() {
+                    if let Ok(copy) = db::duplicate_dua(&mut self.conn, &dua.id) {
+                        self.reader_dua = Some(copy);
+                        self.refresh_duas();
+                        self.set_status("Dua duplicated", false);
+                    }
+                }
+                let del_btn = egui::Button::new(
+                    RichText::new("Delete").size(13.0).color(pal.danger),
+                )
+                .fill(pal.surface_alt)
+                .stroke(Stroke::new(1.0_f32, pal.border))
+                .rounding(Rounding::same(10.0))
+                .min_size(Vec2::new(0.0, 30.0));
+                if ui.add(del_btn).clicked() {
+                    if let Err(e) = db::delete_dua(&self.conn, &dua.id) {
+                        self.set_status(format!("Delete failed: {e}"), true);
+                    } else {
+                        self.reader_dua = None;
+                        self.view = ActiveView::Tab(self.last_tab);
+                        self.refresh_all();
+                        self.set_status("Dua deleted", false);
+                    }
+                }
+            });
+        } else {
+            ui.horizontal(|ui| {
+                let back_btn = egui::Button::new(RichText::new("← Back").size(13.0).color(pal.text))
                 .fill(pal.surface_alt)
                 .stroke(Stroke::new(1.0_f32, pal.border))
                 .rounding(Rounding::same(10.0))
@@ -1500,7 +1587,8 @@ impl DuaLibraryApp {
                     self.reader_font_scale = (self.reader_font_scale - 0.1).max(0.8);
                 }
             });
-        });
+            });
+        }
 
         ui.add(egui::Separator::default().spacing(12.0));
         ui_reading_progress_bar(ui, pal, current_idx, self.duas.len(), filled_sections);
@@ -1696,7 +1784,7 @@ impl DuaLibraryApp {
     }
 
     fn render_editor(&mut self, ui: &mut egui::Ui, pal: &Palette) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let cancel_btn =
                 egui::Button::new(RichText::new("← Cancel").size(13.0).color(pal.text))
                     .fill(pal.surface_alt)
@@ -1743,7 +1831,7 @@ impl DuaLibraryApp {
             );
             ui.add_space(8.0);
 
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("Category:");
                 let current_cat_name = self
                     .editor
